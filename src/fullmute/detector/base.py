@@ -7,6 +7,14 @@ logger = setup_logger()
 
 
 class BaseDetector(ABC):
+    VERSION_TOKEN_RE = re.compile(
+        r"\d+(?:\.\d+)*(?:[A-Za-z][0-9A-Za-z.-]*|[-+~][0-9A-Za-z][0-9A-Za-z.-]*)?"
+    )
+    META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.IGNORECASE)
+    HTML_ATTR_RE = re.compile(
+        r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')"""
+    )
+
     def __init__(self, url: str, headers: Dict[str, str], html: str,
                  cookies: Dict[str, str], signatures: Dict[str, Any]):
         self.url = url or ""
@@ -119,22 +127,20 @@ class BaseDetector(ABC):
         return False
 
     def search_in_scripts(self, patterns: List[str]) -> bool:
-        if not self.html:
-            return False
-        script_srcs = self._safe_findall(r'<script[^>]*src=["\']([^"\']+)["\']', self.html)
-        for pattern in patterns:
-            for src in script_srcs:
-                if self._safe_search(pattern, src):
-                    return True
-        return False
+        return self.search_in_js(patterns)
 
     def search_in_favicon(self, patterns: List[str]) -> bool:
         if not self.html:
             return False
-        icons = self._safe_findall(
-            r'<link[^>]*rel=["\'](?:icon|shortcut icon)["\'][^>]*href=["\']([^"\']+)["\']',
-            self.html,
-        )
+        icons = []
+        for tag in self._safe_findall(r"<link\b[^>]*>", self.html):
+            attrs = self._html_attrs(tag)
+            rel = str(attrs.get("rel", ""))
+            if "icon" not in rel.casefold():
+                continue
+            href = attrs.get("href")
+            if href:
+                icons.append(href)
         for pattern in patterns:
             for icon_url in icons:
                 if self._safe_search(pattern, icon_url):
@@ -156,6 +162,33 @@ class BaseDetector(ABC):
             if self._safe_search(pattern, self.url):
                 return True
         return False
+
+    # ------------------------------------------------------------------ #
+    # HTML metadata helpers
+    # ------------------------------------------------------------------ #
+    def _html_attrs(self, tag: str) -> Dict[str, str]:
+        attrs: Dict[str, str] = {}
+        for name, dquoted, squoted in self.HTML_ATTR_RE.findall(tag):
+            attrs[name.casefold()] = dquoted if dquoted != "" else squoted
+        return attrs
+
+    def generator_contents(self) -> List[str]:
+        """Return content values from <meta name="generator"> tags.
+
+        Attribute order is not guaranteed in real pages, so parse attributes
+        instead of relying on a fixed name-before-content regex.
+        """
+        if not self.html:
+            return []
+        contents = []
+        for tag in self.META_TAG_RE.findall(self.html):
+            attrs = self._html_attrs(tag)
+            if attrs.get("name", "").strip().casefold() != "generator":
+                continue
+            content = (attrs.get("content") or "").strip()
+            if content:
+                contents.append(content)
+        return contents
 
     # ------------------------------------------------------------------ #
     # must_have / must_not_have
@@ -193,6 +226,19 @@ class BaseDetector(ABC):
     # ------------------------------------------------------------------ #
     # Version extraction
     # ------------------------------------------------------------------ #
+    @classmethod
+    def clean_version(cls, value: Any) -> str:
+        if value is None:
+            return ""
+        text = str(value).strip().strip(".,;:()[]{}")
+        if not text or not re.search(r"\d", text):
+            return ""
+        match = cls.VERSION_TOKEN_RE.search(text)
+        if not match:
+            return ""
+        version = match.group(0).rstrip(".-")
+        return version
+
     def extract_version(self, content: str, version_pattern: str) -> str:
         if not version_pattern or not content:
             return ""
@@ -201,10 +247,13 @@ class BaseDetector(ABC):
             return ""
         m = compiled.search(content)
         if m:
-            # Return first capturing group if any, else whole match
+            # Return first non-empty capturing group if any, else whole match
             if m.groups():
-                return m.group(1)
-            return m.group(0)
+                for group in m.groups():
+                    version = self.clean_version(group)
+                    if version:
+                        return version
+            return self.clean_version(m.group(0))
         return ""
 
     def extract_version_from_headers(self, version_pattern: str) -> str:
@@ -236,6 +285,10 @@ class BaseDetector(ABC):
             return ""
         contents = self._safe_findall(r'<meta[^>]+content=["\']([^"\']+)["\']', self.html)
         for content in contents:
+            v = self.extract_version(content, version_pattern)
+            if v:
+                return v
+        for content in self.generator_contents():
             v = self.extract_version(content, version_pattern)
             if v:
                 return v

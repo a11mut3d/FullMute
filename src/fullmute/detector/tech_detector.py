@@ -110,16 +110,25 @@ class TechDetector:
             html=self.html
         )
         plugin_results = plugin_detector.detect_plugins()
-
+        plugin_sources = {}
+        theme_sources = {}
 
         for cms_type, items in plugin_results.items():
+            formatted = [
+                f"{name} ({version})" if version else name
+                for name, version in items
+            ]
             if cms_type == 'wordpress_themes':
-                results["themes"] = [f"{name} ({version})" if version else name for name, version in items]
+                results.setdefault("themes", []).extend(formatted)
+                for item in formatted:
+                    theme_sources[item] = 'wordpress_theme'
             elif cms_type in ['wordpress', 'joomla', 'drupal']:
-                results["plugins"] = [f"{name} ({version})" if version else name for name, version in items]
+                results.setdefault("plugins", []).extend(formatted)
+                for item in formatted:
+                    plugin_sources[item] = cms_type
 
                 if cms_type == 'wordpress':
-                    results["wp_plugins"] = [f"{name} ({version})" if version else name for name, version in items]
+                    results.setdefault("wp_plugins", []).extend(formatted)
 
                 # If plugin detector found CMS-specific artifacts, mark CMS if absent
                 detected_cms_names = [c.lower().split(' (')[0] for c in results.get('cms', [])]
@@ -131,9 +140,18 @@ class TechDetector:
                     results.setdefault('cms', []).append('Drupal')
             elif cms_type == 'bitrix':
                 results["bitrix_components"] = [f"{name} ({version})" if version else name for name, version in items]
+                for item in results["bitrix_components"]:
+                    plugin_sources[item] = 'bitrix'
                 detected_cms_names = [c.lower().split(' (')[0] for c in results.get('cms', [])]
                 if 'bitrix' not in detected_cms_names:
                     results.setdefault('cms', []).append('Bitrix')
+
+        # Internal metadata used by persistence code to keep plugin/theme
+        # vendor classification without changing the public list format.
+        if plugin_sources:
+            results['_plugin_sources'] = plugin_sources
+        if theme_sources:
+            results['_theme_sources'] = theme_sources
 
         filtered_results = {}
         for category, items in results.items():

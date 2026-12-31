@@ -2,7 +2,10 @@ import re
 from fullmute.detector.base import BaseDetector
 from typing import Dict, List, Any, Tuple
 
+
 class RouterDetector(BaseDetector):
+    THRESHOLD = 4
+
     def detect(self) -> List[Tuple[str, str]]:
         detected_routers = []
 
@@ -21,51 +24,70 @@ class RouterDetector(BaseDetector):
         if must_not_have and not self.check_must_not_have(must_not_have):
             return False
         must_have = patterns.get("must_have", [])
-        # For routers allow detection when any identifying marker is present (not all)
-        if must_have:
-            found_any = False
-            for p in must_have:
-                if self.search_in_html([p]) or self.search_in_headers([p]) or self.search_in_urls([p]) or self.search_in_paths([p]):
-                    found_any = True
-                    break
-            if not found_any:
-                return False
+        if must_have and not self.check_must_have(must_have):
+            return False
 
         score = 0
-        methods = [
-            (self.search_in_headers, patterns.get("headers", []), 3),
-            (self.search_in_html, patterns.get("html", []), 2),
-            (self.search_in_urls, patterns.get("urls", []), 2),
-            (self.search_in_cookies, patterns.get("cookies", []), 2),
-            (self.search_in_js, patterns.get("scripts", []), 1),
-            (self.search_in_paths, patterns.get("paths", []) or patterns.get("html", []), 1),
-            (self.search_in_csp, patterns.get("csp", []), 1),
-            (self.search_in_title, patterns.get("titles", []) or patterns.get("html", []), 1),
-            (self.search_in_meta, patterns.get("meta", []), 1),
-            (self.search_in_favicon, patterns.get("favicon", []), 1),
-        ]
+        if patterns.get("headers") and self.search_in_headers(patterns["headers"]):
+            score += 4
+        if patterns.get("weak_headers") and self.search_in_headers(patterns["weak_headers"]):
+            score += 1
+        if patterns.get("html_strong") and self.search_in_html(patterns["html_strong"]):
+            score += 5
+        if patterns.get("html_weak") and self.search_in_html(patterns["html_weak"]):
+            score += 1
+        if patterns.get("html") and self.search_in_html(patterns["html"]):
+            score += 2
+        if patterns.get("urls") and (
+            self.search_in_urls(patterns["urls"]) or self.search_in_paths(patterns["urls"])
+        ):
+            # Generic paths such as /login are common to almost every site.
+            generic = {
+                r"^/?login(?:\.html?|\.cgi|\.asp)?$",
+                r"^/?index\.(?:html?|asp|php)$",
+                r"^/?manage/?$",
+                r"^/?admin/?$",
+                r"^/?cgi-bin/?$",
+            }
+            non_generic = [
+                p for p in patterns["urls"]
+                if not any(re.match(g, p.strip(), re.IGNORECASE) for g in generic)
+            ]
+            if non_generic and (
+                self.search_in_urls(non_generic) or self.search_in_paths(non_generic)
+            ):
+                score += 3
+            else:
+                score += 1
+        if patterns.get("titles") and self.search_in_title(patterns["titles"]):
+            score += 3
+        if patterns.get("scripts") and self.search_in_scripts(patterns["scripts"]):
+            score += 2
+        if patterns.get("paths") and self.search_in_paths(patterns["paths"]):
+            score += 2
+        if patterns.get("csp") and self.search_in_csp(patterns["csp"]):
+            score += 1
+        if patterns.get("meta") and self.search_in_meta(patterns["meta"]):
+            score += 2
+        if patterns.get("favicon") and self.search_in_favicon(patterns["favicon"]):
+            score += 2
+        if patterns.get("cookies") and self.search_in_cookies(patterns["cookies"]):
+            score += 2
 
         # Check html-patterns inside headers too (CSP may reference vendor domains)
         headers_combined = ' '.join(f"{k}: {v}" for k, v in self.headers.items() if v)
-        header_html_match = False
-        for pat in patterns.get("html", []):
-            try:
-                if re.search(pat, headers_combined, re.IGNORECASE):
-                    header_html_match = True
-                    break
-            except re.error:
-                if pat.lower() in headers_combined.lower():
-                    header_html_match = True
-                    break
+        for field in ("html", "html_strong"):
+            for pat in patterns.get(field, []):
+                try:
+                    if re.search(pat, headers_combined, re.IGNORECASE):
+                        score += 1
+                        break
+                except re.error:
+                    if pat.lower() in headers_combined.lower():
+                        score += 1
+                        break
 
-        for method, pattern_list, weight in methods:
-            if pattern_list and method(pattern_list):
-                score += weight
-
-        if header_html_match:
-            score += 1
-
-        # Detect simple JS redirects that set window.location or location.href
+        # Detect simple JS redirects that point at a vendor-specific path
         try:
             if self.html:
                 m = re.search(r"window\.location(?:\.pathname)?\s*=\s*['\"]([^'\"]+)['\"]", self.html)
@@ -73,37 +95,34 @@ class RouterDetector(BaseDetector):
                     m = re.search(r"location\.href\s*=\s*['\"]([^'\"]+)['\"]", self.html)
                 if m:
                     redirect_path = m.group(1)
-                    for pat in patterns.get("html", []):
+                    for pat in patterns.get("html_strong", []) + patterns.get("html", []):
                         if re.search(pat, redirect_path, re.IGNORECASE):
-                            score += 1
+                            score += 2
                             break
         except Exception:
             pass
 
-        required_score = 1 if must_have else 2
-
-        return score >= required_score
+        if patterns.get("must_have"):
+            return score >= 1
+        return score >= self.THRESHOLD
 
     def _extract_version(self, router_name: str, patterns: Dict[str, Any]) -> str:
         version_pattern = patterns.get("version_pattern", "")
         if not version_pattern:
             return ""
 
-        
-        version = self.extract_version_from_headers(version_pattern)
-        if version:
-            return version
-
-        version = self.extract_version_from_html(version_pattern)
-        if version:
-            return version
-
-        version = self.extract_version_from_urls(version_pattern)
-        if version:
-            return version
-
-        version = self.extract_version_from_cookies(version_pattern)
-        if version:
-            return version
-
+        for extractor in (
+            self.extract_version_from_headers,
+            self.extract_version_from_html,
+            self.extract_version_from_paths,
+            self.extract_version_from_urls,
+            self.extract_version_from_meta,
+            self.extract_version_from_cookies,
+        ):
+            try:
+                version = extractor(version_pattern)
+            except re.error:
+                continue
+            if version:
+                return version
         return ""

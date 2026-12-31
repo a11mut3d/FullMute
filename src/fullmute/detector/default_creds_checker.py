@@ -219,11 +219,11 @@ COMMON_PASSWORDS = [
 ]
 
 COMMON_LOGIN_PATHS = [
-    "/admin", "/admin.php", "/admin/",
     "/login", "/login.php", "/login/",
     "/signin", "/sign-in", "/sign_in",
     "/auth", "/authenticate", "/authentication",
-    "/wp-admin", "/wp-login.php",
+    "/wp-login.php", "/wp-admin",
+    "/admin", "/admin.php", "/admin/",
     "/administrator", "/administrator/",
     "/bitrix/admin", "/bitrix/admin/",
     "/manager", "/manager/html",
@@ -261,7 +261,9 @@ class DefaultCredentialsChecker:
             self.session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
                 connector=connector,
-                cookie_jar=aiohttp.CookieJar()
+                # Allow cookies for IP-addressed targets (routers, cameras,
+                # internal panels); otherwise login sessions are not kept.
+                cookie_jar=aiohttp.CookieJar(unsafe=True)
             )
         return self.session
 
@@ -324,7 +326,11 @@ class DefaultCredentialsChecker:
 
         form_context = form_html or page_html
         return bool(
-            re.search(r"\b(username|user[\s_-]*name|login|email)\b", form_context, re.IGNORECASE)
+            re.search(
+                r"\b(?:username|user[\s_-]*name|user\w*|login\w*|email|log)\b",
+                form_context,
+                re.IGNORECASE,
+            )
             and re.search(r"\b(password|passwd|pwd)\b", form_context, re.IGNORECASE)
         )
 
@@ -558,61 +564,58 @@ class DefaultCredentialsChecker:
         return found_paths
 
     def _get_relevant_credentials(self, detected_tech: List[str]) -> List[CredentialPair]:
-        credentials = []
+        base: List[CredentialPair] = []
         seen = set()
 
-        for tech in detected_tech:
-            tech_lower = tech.lower()
+        def add(cred: CredentialPair, target: List[CredentialPair]) -> None:
+            key = f"{cred.username}:{cred.password}"
+            if key not in seen:
+                seen.add(key)
+                target.append(cred)
+
+        # Exact defaults for detected technologies come first, followed by
+        # common admin/generic pairs interleaved. Variant expansion is only
+        # used when max_attempts leaves room, so the most likely defaults are
+        # never pushed out by generated email/case/numbered variants.
+        for tech in detected_tech or []:
+            tech_lower = str(tech).lower()
             for key, creds in DEFAULT_CREDENTIALS_DB.items():
+                if key in ("admin", "generic"):
+                    continue
                 if key in tech_lower or tech_lower in key:
                     for cred in creds:
-                        cred_key = f"{cred.username}:{cred.password}"
-                        if cred_key not in seen:
-                            credentials.append(cred)
-                            seen.add(cred_key)
+                        add(cred, base)
 
-                        if cred.username in ['admin', 'root', 'test', 'user']:
-                            email_variants = generate_email_variants(cred.username)
-                            for email in email_variants[:5]:
-                                email_cred_key = f"{email}:{cred.password}"
-                                if email_cred_key not in seen:
-                                    credentials.append(CredentialPair(
-                                        username=email,
-                                        password=cred.password,
-                                        description=f"Email variant of {cred.description}",
-                                        vendor=cred.vendor
-                                    ))
-                                    seen.add(email_cred_key)
+        admin_defaults = DEFAULT_CREDENTIALS_DB.get("admin", [])[:5]
+        generic_defaults = DEFAULT_CREDENTIALS_DB.get("generic", [])[:5]
+        for index in range(max(len(admin_defaults), len(generic_defaults))):
+            if index < len(admin_defaults):
+                add(admin_defaults[index], base)
+            if index < len(generic_defaults):
+                add(generic_defaults[index], base)
 
-                        if cred.username.lower() in ['admin', 'root', 'user']:
-                            case_variants = generate_case_variants(cred.username, cred.password)
-                            for cv in case_variants[:6]:
-                                cv_key = f"{cv.username}:{cv.password}"
-                                if cv_key not in seen:
-                                    credentials.append(cv)
-                                    seen.add(cv_key)
+        if len(base) >= self.max_attempts:
+            return base[:self.max_attempts]
 
-                        if cred.username.lower() in ['admin', 'root', 'test']:
-                            numbered_variants = generate_numbered_variants(cred.username, cred.password)
-                            for nv in numbered_variants[:8]:
-                                nv_key = f"{nv.username}:{nv.password}"
-                                if nv_key not in seen:
-                                    credentials.append(nv)
-                                    seen.add(nv_key)
+        variants: List[CredentialPair] = []
+        for cred in base:
+            username_lower = cred.username.lower()
+            if username_lower in ['admin', 'root', 'test', 'user']:
+                for email in generate_email_variants(cred.username)[:5]:
+                    add(CredentialPair(
+                        username=email,
+                        password=cred.password,
+                        description=f"Email variant of {cred.description}",
+                        vendor=cred.vendor
+                    ), variants)
+            if username_lower in ['admin', 'root', 'user']:
+                for variant in generate_case_variants(cred.username, cred.password)[:6]:
+                    add(variant, variants)
+            if username_lower in ['admin', 'root', 'test']:
+                for variant in generate_numbered_variants(cred.username, cred.password)[:8]:
+                    add(variant, variants)
 
-        for cred in DEFAULT_CREDENTIALS_DB.get("generic", [])[:5]:
-            cred_key = f"{cred.username}:{cred.password}"
-            if cred_key not in seen:
-                credentials.append(cred)
-                seen.add(cred_key)
-
-        for cred in DEFAULT_CREDENTIALS_DB.get("admin", [])[:5]:
-            cred_key = f"{cred.username}:{cred.password}"
-            if cred_key not in seen:
-                credentials.append(cred)
-                seen.add(cred_key)
-
-        return credentials[:self.max_attempts]
+        return (base + variants)[:self.max_attempts]
 
     def _is_successful_login(self, response_text: str, original_text: str,
                              response_url: str, original_url: str,
@@ -626,8 +629,11 @@ class DefaultCredentialsChecker:
             (r'ERROR: Unknown username', 'WordPress unknown user'),
             (r'ERROR: Invalid username', 'WordPress invalid user'),
             (r'Lost your password\?', 'WordPress lost password link'),
-            (r'Invalid username or password', 'Generic auth error'),
+            (r'Invalid (?:username|login)(?: or| and)? password', 'Generic auth error'),
+            (r'Login or password is incorrect', 'Generic auth error'),
+            (r'Incorrect (?:username|login) or password', 'Generic auth error'),
             (r'Authentication failed', 'Auth failed message'),
+            (r'Authorization error', 'Authorization error'),
             (r'Unrecognized username or password', 'Drupal auth error'),
             (r'Access denied', 'Access denied'),
             (r'Unauthorized', 'Unauthorized'),
@@ -637,6 +643,12 @@ class DefaultCredentialsChecker:
             (r'Incorrect password', 'Incorrect password'),
             (r'Login failed', 'Login failed'),
             (r'Authentication error', 'Auth error'),
+            (r'Неверный логин или пароль', 'Bitrix/generic auth error'),
+            (r'Неверное имя пользователя или пароль', 'Bitrix/generic auth error'),
+            (r'Неверный пароль', 'Wrong password'),
+            (r'Ошибка авторизации', 'Authorization error'),
+            (r'Требуется авторизация', 'Authorization required'),
+            (r'Доступ запрещ[её]н', 'Access denied'),
         ]
         for pattern, description in cms_error_patterns:
             if re.search(pattern, response_text, re.IGNORECASE):
@@ -649,11 +661,29 @@ class DefaultCredentialsChecker:
         if status_code >= 400:
             return False, f"HTTP {status_code} response", -100
 
+        # Bitrix (and similar CMS auth pages) can keep the login form in the
+        # response after a failed POST, even when the error text is missing.
+        # Never treat such a response as authenticated.
+        bitrix_login_markers = [
+            r'<input[^>]*name=["\']?USER_PASSWORD["\']?',
+            r'<input[^>]*name=["\']?USER_LOGIN["\']?',
+            r'<form[^>]*name=["\']?form_auth["\']?',
+            r'<input[^>]*name=["\']?AUTH_FORM["\']?',
+        ]
+        if any(
+            re.search(pattern, response_text, re.IGNORECASE)
+            for pattern in bitrix_login_markers
+        ):
+            return False, "Critical failure: Bitrix login form still present", -100
+
         login_form_patterns = [
             (r'<form[^>]*login', 'login form tag'),
             (r'<input[^>]*type=["\']?password["\']?', 'password input field'),
             (r'<input[^>]*name=["\']?log["\']?', 'WordPress log field'),
             (r'<input[^>]*name=["\']?password["\']?', 'password field'),
+            (r'<input[^>]*name=["\']?USER_PASSWORD["\']?', 'Bitrix password field'),
+            (r'<input[^>]*name=["\']?USER_LOGIN["\']?', 'Bitrix login field'),
+            (r'<form[^>]*name=["\']?form_auth["\']?', 'Bitrix auth form'),
             (r'<button[^>]*type=["\']?submit["\'][^>]*login', 'login submit button'),
         ]
         original_has_form = any(re.search(p, original_text, re.IGNORECASE) for p, _ in login_form_patterns)
@@ -888,10 +918,12 @@ class DefaultCredentialsChecker:
                     results.append({
                         "success": True,
                         "url": form.action_url,
+                        "login_url": form.action_url,
                         "username": cred.username,
                         "password": cred.password,
                         "description": cred.description,
                         "reason": reason,
+                        "detection_reason": reason,
                         "score": score,
                         "vendor": cred.vendor
                     })
@@ -983,7 +1015,7 @@ class DefaultCredentialsChecker:
                     result["successful_logins"].extend(login_results)
 
             if not forms and login_paths:
-                for path_url in login_paths[:3]:
+                for path_url in login_paths[:5]:
                     if path_url != url:
                         try:
                             session = await self._get_session()

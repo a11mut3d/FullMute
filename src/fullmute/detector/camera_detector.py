@@ -5,9 +5,14 @@ from fullmute.utils.logger import setup_logger
 
 logger = setup_logger()
 
-class CameraDetector(BaseDetector):
-    def __init__(self, url: str, headers: Dict[str, str], html: str, cookies: Dict[str, str], signatures: Dict[str, Any]):
 
+class CameraDetector(BaseDetector):
+    # Strong evidence is required to avoid flagging pages that only mention a
+    # brand name in passing. A single strong marker (html_strong/urls/title) or
+    # a brand header is enough; weak HTML mentions alone are not.
+    THRESHOLD = 4
+
+    def __init__(self, url: str, headers: Dict[str, str], html: str, cookies: Dict[str, str], signatures: Dict[str, Any]):
         super().__init__(url, headers, html, cookies, signatures)
 
     def detect(self) -> List[Tuple[str, str]]:
@@ -32,45 +37,53 @@ class CameraDetector(BaseDetector):
             return False
 
         score = 0
-        methods = [
-            (self.search_in_headers, patterns.get("headers", []), 2),
-            (self.search_in_html, patterns.get("html", []), 1),
-            (self.search_in_urls, patterns.get("urls", []), 1),
-            (self.search_in_cookies, patterns.get("cookies", []), 2),
-        ]
+        if patterns.get("headers") and self.search_in_headers(patterns["headers"]):
+            score += 4
+        if patterns.get("weak_headers") and self.search_in_headers(patterns["weak_headers"]):
+            score += 1
+        if patterns.get("html_strong") and self.search_in_html(patterns["html_strong"]):
+            score += 5
+        if patterns.get("html_weak") and self.search_in_html(patterns["html_weak"]):
+            score += 1
+        if patterns.get("urls") and (
+            self.search_in_urls(patterns["urls"]) or self.search_in_paths(patterns["urls"])
+        ):
+            score += 3
+        if patterns.get("titles") and self.search_in_title(patterns["titles"]):
+            score += 3
+        if patterns.get("scripts") and self.search_in_scripts(patterns["scripts"]):
+            score += 2
+        if patterns.get("favicon") and self.search_in_favicon(patterns["favicon"]):
+            score += 2
+        if patterns.get("meta") and self.search_in_meta(patterns["meta"]):
+            score += 2
+        if patterns.get("csp") and self.search_in_csp(patterns["csp"]):
+            score += 1
+        if patterns.get("cookies") and self.search_in_cookies(patterns["cookies"]):
+            score += 2
+        # Legacy "html" field support
+        if patterns.get("html") and self.search_in_html(patterns["html"]):
+            score += 2
 
-        for method, pattern_list, weight in methods:
-            if pattern_list and method(pattern_list):
-                score += weight
-        required_score = 1 if must_have else 2
-
-        return score >= required_score
+        return score >= self.THRESHOLD
 
     def _extract_version(self, camera_name: str, patterns: Dict[str, Any]) -> str:
         version_pattern = patterns.get("version_pattern", "")
         if not version_pattern:
             return ""
 
-        
-        for header_name, header_value in self.headers.items():
-            header_string = f"{header_name}: {header_value}"
-            version = self._extract_version_from_content(header_string, version_pattern)
+        for extractor in (
+            self.extract_version_from_headers,
+            self.extract_version_from_html,
+            self.extract_version_from_paths,
+            self.extract_version_from_urls,
+            self.extract_version_from_meta,
+            self.extract_version_from_cookies,
+        ):
+            try:
+                version = extractor(version_pattern)
+            except re.error:
+                continue
             if version:
                 return version
-
-        
-        if self.html:
-            version = self._extract_version_from_content(self.html, version_pattern)
-            if version:
-                return version
-
-        return ""
-
-    def _extract_version_from_content(self, content: str, version_pattern: str) -> str:
-        if not version_pattern:
-            return ""
-
-        match = re.search(version_pattern, content, re.IGNORECASE)
-        if match:
-            return match.group(1)  
         return ""
