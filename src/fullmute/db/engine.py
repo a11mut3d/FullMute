@@ -29,9 +29,30 @@ def init_db(db_path: str):
         _update_schema_if_needed(conn)
 
     _ensure_default_credential_uniqueness(conn)
+    _ensure_cve_uniqueness(conn)
     conn.commit()
     conn.close()
     logger.info(f"Database initialized at {db_path}")
+
+
+def _ensure_cve_uniqueness(conn):
+    for table, parent_column in (
+        ('cves', 'technology_id'),
+        ('plugin_cves', 'plugin_id'),
+        ('port_cves', 'open_port_id'),
+    ):
+        conn.execute(f"""
+            DELETE FROM {table}
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM {table}
+                GROUP BY COALESCE({parent_column}, -1), cve_id
+            )
+        """)
+        conn.execute(f"""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_unique
+            ON {table} (COALESCE({parent_column}, -1), cve_id)
+        """)
 
 
 def _ensure_default_credential_uniqueness(conn):

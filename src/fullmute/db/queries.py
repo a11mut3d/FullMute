@@ -176,6 +176,12 @@ class DBQueries:
     def add_default_credential(self, cred_data: dict):
         try:
             with self._get_cursor() as cursor:
+                login_url = cred_data.get('login_url') or cred_data.get('url') or ''
+                detection_reason = (
+                    cred_data.get('detection_reason')
+                    or cred_data.get('reason')
+                    or ''
+                )
                 cursor.execute('''
                     INSERT INTO default_credentials
                     (domain_id, login_url, username, password, description, detection_reason)
@@ -186,11 +192,11 @@ class DBQueries:
                         found_at = CURRENT_TIMESTAMP
                 ''', (
                     cred_data.get('domain_id'),
-                    cred_data.get('login_url'),
+                    login_url,
                     cred_data.get('username'),
                     cred_data.get('password'),
                     cred_data.get('description'),
-                    cred_data.get('detection_reason')
+                    detection_reason
                 ))
         except Exception as e:
             logger.error(f"Failed to add default credential: {e}")
