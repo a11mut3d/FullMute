@@ -753,7 +753,7 @@ def search(ctx, db_path, search_type, query):
 )
 @click.option('--technologies/--no-technologies', default=None, help='Enable or skip technology detection.')
 @click.option('--cves/--no-cves', 'check_cves', default=None, help='Enable or skip NVD lookups.')
-@click.option('--exploits/--no-exploits', 'search_exploits', default=None, help='Enable or skip Exploit-DB searches.')
+@click.option('--exploits/--no-exploits', 'search_exploits', default=None, help='Enable or skip exploit searches (Exploit-DB + Sploitus).')
 @click.option('--nuclei/--no-nuclei', 'nuclei_enabled', default=None, help='Enable or skip Nuclei template runs.')
 @click.option('--port-scan/--no-port-scan', 'port_scan_enabled', default=None, help='Enable or skip port scanning.')
 @click.option('--sensitive-files/--no-sensitive-files', 'sensitive_files_enabled', default=None, help='Enable or skip sensitive-file checks.')
@@ -871,7 +871,7 @@ def scan(ctx, domains_file, output, max_concurrent, timeout, proxy, delay_min, d
 )
 @click.option('--technologies/--no-technologies', default=None, help='Enable or skip technology detection.')
 @click.option('--cves/--no-cves', 'check_cves', default=None, help='Enable or skip NVD lookups.')
-@click.option('--exploits/--no-exploits', 'search_exploits', default=None, help='Enable or skip Exploit-DB searches.')
+@click.option('--exploits/--no-exploits', 'search_exploits', default=None, help='Enable or skip exploit searches (Exploit-DB + Sploitus).')
 @click.option('--nuclei/--no-nuclei', 'nuclei_enabled', default=None, help='Enable or skip Nuclei template runs.')
 @click.option('--sensitive-files/--no-sensitive-files', 'sensitive_files_enabled', default=None, help='Enable or skip sensitive-file checks.')
 @click.option('--default-credentials/--no-default-credentials', 'test_default_credentials', default=None, help='Enable or skip default-credential checks.')
@@ -912,6 +912,8 @@ def scan_one(ctx, domain, allow_private_network, technologies, check_cves,
         if technologies:
             click.echo("\nTechnologies found:")
             for tech_type, tech_list in technologies.items():
+                if str(tech_type).startswith('_'):
+                    continue
                 if tech_list:
                     if tech_type == 'database':
                         click.echo(f"  {tech_type}: {_format_result_items(tech_list)}")
@@ -1340,6 +1342,150 @@ def stats(db_path):
 
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
+
+@cli.command('report')
+@click.argument('scan_id', required=False, type=int)
+@click.option('--file', 'report_file', type=click.Path(exists=True, dir_okay=False), help='Read a report JSON file instead of the web database.')
+@click.option('--report-id', type=int, help='Read a specific stored report for the scan.')
+@click.option('--user-id', type=int, default=1, show_default=True, help='Owner id used by --generate.')
+@click.option('--generate', is_flag=True, help='Generate a fresh report from stored scan results.')
+@click.option('--json', 'as_json', is_flag=True, help='Print the raw report JSON.')
+@click.option('--markdown', is_flag=True, help='Print the Markdown report only.')
+@click.option('--output', '-o', type=click.Path(dir_okay=False), help='Write the output to a file.')
+@click.pass_context
+def report(ctx, scan_id, report_file, report_id, user_id, generate, as_json, markdown, output):
+    """Read or generate a FullMute AI/evidence report.
+
+    \b
+    Examples:
+      fullmute report 12
+      fullmute report 12 --json
+      fullmute report 12 --markdown -o report.md
+      fullmute report --file report.json
+      fullmute report 12 --generate --user-id 1
+    """
+    if as_json and markdown:
+        raise click.UsageError('Use either --json or --markdown, not both.')
+    if not scan_id and not report_file:
+        raise click.UsageError('Provide a SCAN_ID or --file.')
+    if scan_id and report_file:
+        raise click.UsageError('Use either SCAN_ID or --file, not both.')
+    if generate and not scan_id:
+        raise click.UsageError('--generate requires a SCAN_ID.')
+
+    try:
+        from fullmute.ai.config import AISettings, load_ai_settings
+        from fullmute.ai.report import build_report, render_markdown
+        from fullmute.config.loader import load_config as load_yaml_config
+
+        app_config = {}
+        try:
+            app_config = load_yaml_config(ctx.obj.get('config', 'config.yaml')) or {}
+        except Exception as exc:
+            logger.warning('Could not load config for report generation: %s', exc)
+
+        if report_file:
+            with open(report_file, 'r', encoding='utf-8') as handle:
+                data = json.load(handle)
+            if not isinstance(data, dict):
+                raise click.UsageError('Report JSON must be an object.')
+            if 'findings' in data or 'markdown' in data:
+                report_data = data
+            elif isinstance(data.get('results'), list):
+                report_data = build_report(
+                    None,
+                    data['results'],
+                    [],
+                    {'enabled': False, 'requests': [], 'signals': [], 'notes': []},
+                    {'items': [], 'ai_used': False},
+                    AISettings(),
+                )
+            else:
+                raise click.UsageError(
+                    'JSON does not look like a FullMute report (no findings, markdown, or results).'
+                )
+        else:
+            from fullmute.web.database import (
+                create_ai_report,
+                get_ai_report,
+                get_or_create_user_settings,
+            )
+
+            if generate:
+                from fullmute.web.ai_service import (
+                    load_scan_results,
+                    sanitize_report_for_storage,
+                )
+                from fullmute.analysis.artifacts import artifact_config
+                from fullmute.analysis.secrets import strip_secret_values
+                from fullmute.web.database import save_ai_artifact_analysis
+
+                user_settings = get_or_create_user_settings(user_id) or {}
+                settings = load_ai_settings(user_settings, app_config)
+                results = load_scan_results(scan_id)
+                if not results:
+                    raise click.ClickException(f'Scan {scan_id} has no stored results.')
+
+                from fullmute.analysis.service import analyze_scan
+
+                async def _generate_report():
+                    client = None
+                    if settings.usable:
+                        from fullmute.ai.client import AIClient
+
+                        client = AIClient(settings)
+                    try:
+                        return await analyze_scan(
+                            scan_id,
+                            results,
+                            settings,
+                            app_config,
+                            client,
+                        )
+                    finally:
+                        if client is not None:
+                            await client.close()
+
+                report_data = asyncio.run(_generate_report())
+                artifacts = report_data.get('artifacts', [])
+                if not artifact_config(app_config).get('store_secret_values', True):
+                    artifacts = strip_secret_values(artifacts)
+                for artifact in artifacts:
+                    save_ai_artifact_analysis(scan_id, artifact, user_id=user_id)
+                report_data = sanitize_report_for_storage(report_data)
+                create_ai_report(
+                    scan_id,
+                    report_data,
+                    user_id=user_id,
+                    status='completed',
+                )
+                click.echo(f'Generated report for scan {scan_id}.', err=True)
+            else:
+                report_data = get_ai_report(scan_id, report_id=report_id)
+                if not report_data:
+                    raise click.ClickException(
+                        f'No stored report for scan {scan_id}. '
+                        'Run the analysis in the web UI or use --generate.'
+                    )
+
+        if as_json:
+            rendered = json.dumps(report_data, ensure_ascii=False, indent=2, default=str)
+        else:
+            rendered = report_data.get('markdown') or render_markdown(report_data)
+
+        if output:
+            Path(output).write_text(rendered, encoding='utf-8')
+            click.echo(f'Report written to {output}')
+        else:
+            click.echo(rendered)
+
+    except click.ClickException:
+        raise
+    except click.UsageError:
+        raise
+    except Exception as exc:
+        raise click.ClickException(str(exc))
+
 
 if __name__ == "__main__":
     cli()
