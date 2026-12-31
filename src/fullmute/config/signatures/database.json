@@ -13,7 +13,7 @@
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "(?:MySQL|MariaDB)\\s+([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "(?:MySQL|MariaDB)(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bYou have an error in your SQL syntax\\b",
       "\\bcheck the manual that corresponds to your (?:MySQL|MariaDB) server version\\b",
@@ -30,7 +30,6 @@
       "\\bSQLite3?::\\b"
     ]
   },
-
   "MariaDB": {
     "headers": [],
     "html": [
@@ -40,7 +39,7 @@
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "MariaDB\\s+([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "MariaDB(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bMariaDB\\b",
       "\\bcheck the manual that corresponds to your MariaDB server version\\b"
@@ -52,7 +51,6 @@
       "\\bSQLite3?::\\b"
     ]
   },
-
   "PostgreSQL": {
     "headers": [],
     "html": [
@@ -62,16 +60,20 @@
       "\\bERROR:\\s+relation \"[^\"]+\" does not exist\\b",
       "\\bERROR:\\s+column \"[^\"]+\" does not exist\\b",
       "\\bFATAL:\\s+password authentication failed for user\\b",
-      "\\bPDOException\\b[^<]{0,200}\\bpgsql:"
+      "\\bPDOException\\b[^<]{0,200}\\bpgsql:",
+      "PostgreSQL\\s+[0-9]+\\.[0-9]+",
+      "psql:.*FATAL:"
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "PostgreSQL\\s+([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "PostgreSQL\\s+v?([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bpg_(?:query|connect|exec|escape_string)\\s*\\(",
       "\\bERROR:\\s+syntax error at or near\\b",
       "\\bERROR:\\s+relation \"[^\"]+\" does not exist\\b",
-      "\\bFATAL:\\s+password authentication failed for user\\b"
+      "\\bFATAL:\\s+password authentication failed for user\\b",
+      "\\bPostgreSQL\\b",
+      "\\bPDOException\\b[^<]{0,200}\\bpgsql:"
     ],
     "must_not_have": [
       "\\bYou have an error in your SQL syntax\\b",
@@ -81,7 +83,6 @@
       "\\bSQLite3?::\\b"
     ]
   },
-
   "MSSQL": {
     "headers": [
       "X-Powered-By:.*\\bSQL Server\\b"
@@ -96,7 +97,7 @@
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "(?:Microsoft SQL Server|SQL Server)\\s*([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "(?:Microsoft SQL Server|SQL Server)(?:[ /]| v)?([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bMicrosoft OLE DB Provider for SQL Server\\b",
       "\\bSystem\\.Data\\.SqlClient\\.SqlException\\b",
@@ -112,7 +113,6 @@
       "\\bSQLite3?::\\b"
     ]
   },
-
   "Oracle": {
     "headers": [],
     "html": [
@@ -126,7 +126,7 @@
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "Oracle\\s+(?:Database\\s+)?([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "Oracle(?:\\s+Database)?(?:[ /]| v)?([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bORA-[0-9]{4,5}\\b",
       "\\bOracle error\\b",
@@ -140,7 +140,6 @@
       "\\bSQLite3?::\\b"
     ]
   },
-
   "SQLite": {
     "headers": [],
     "html": [
@@ -157,7 +156,7 @@
       "\\.db(?:$|[?#])"
     ],
     "cookies": [],
-    "version_pattern": "SQLite\\s+version\\s+([0-9]+(?:\\.[0-9]+)+)",
+    "version_pattern": "SQLite(?:[ /]| version\\s+)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bSQLite3?::\\b",
       "\\bsqlite_(?:open|query|exec)\\s*\\(",
@@ -172,27 +171,248 @@
       "\\bMicrosoft OLE DB Provider for SQL Server\\b"
     ]
   },
-
   "MongoDB": {
     "headers": [],
     "html": [
       "\\bmongodb://[^\\s\"']+",
       "\\bMongoClient\\b",
       "\\bMongoDB\\s+Driver\\b",
-      "\\bMongoDB\\b"
+      "\\bMongoDB\\b",
+      "mongodb://",
+      "MongoDB\\s+[0-9]+\\.[0-9]+"
     ],
     "urls": [],
     "cookies": [],
-    "version_pattern": "MongoDB\\s+([0-9]+(?:\\.[0-9]+)*)",
+    "version_pattern": "MongoDB(?:[ /]| v)?([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "\\bmongodb://[^\\s\"']+",
       "\\bMongoClient\\b",
-      "\\bMongoDB\\s+Driver\\b"
+      "\\bMongoDB\\s+Driver\\b",
+      "\\bMongoDB\\b",
+      "mongodb://",
+      "\\bMongoClient\\b"
     ],
     "must_not_have": [
       "\\bPostgreSQL\\b",
       "\\bORA-[0-9]{4,5}\\b",
       "\\bSQLite3?::\\b"
     ]
+  },
+  "Redis": {
+    "headers": [
+      "Server:.*\\bRedis\\b",
+      "X-Redis-"
+    ],
+    "html": [
+      "\\bredis_version[:=]\\s*[0-9]+\\.[0-9]+",
+      "\\bWRONGTYPE Operation against a key\\b",
+      "\\bRedisException\\b",
+      "\\bredis\\.clients\\.jedis\\b",
+      "\\bERR unknown command\\b",
+      "redis://[^\\s\"\\']+",
+      "\\bRedis\\s+v?[0-9]+\\.[0-9]+"
+    ],
+    "urls": [
+      "/redis(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:redis_version[:=]\\s*|Redis\\s+v?)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bredis_version[:=]",
+      "\\bWRONGTYPE Operation against a key\\b",
+      "\\bRedisException\\b",
+      "\\bredis\\.clients\\.jedis\\b",
+      "\\bERR unknown command\\b",
+      "redis://[^\\s\"\\']+"
+    ],
+    "must_not_have": []
+  },
+  "Elasticsearch": {
+    "headers": [
+      "X-Elastic-Product:\\s*Elasticsearch",
+      "X-Elastic-Product:\\s*Elasticsearch(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "You Know, for Search",
+      "\"cluster_name\"\\s*:",
+      "\"lucene_version\"\\s*:",
+      "\"version\"\\s*:\\s*\\{[^}]{0,300}\"number\"\\s*:\\s*\"[0-9]+\\.[0-9.]+\"",
+      "\\belasticsearch\\b"
+    ],
+    "urls": [
+      "/_cluster/health",
+      "/_cat/indices",
+      "/_nodes"
+    ],
+    "cookies": [],
+    "version_pattern": "\"number\"\\s*:\\s*\"([0-9]+(?:\\.[0-9]+)+)\"",
+    "must_have": [
+      "You Know, for Search",
+      "\"cluster_name\"\\s*:",
+      "\"lucene_version\"\\s*:",
+      "X-Elastic-Product:\\s*Elasticsearch"
+    ],
+    "must_not_have": []
+  },
+  "CouchDB": {
+    "headers": [
+      "Server:.*\\bCouchDB\\b",
+      "X-CouchDB"
+    ],
+    "html": [
+      "\"couchdb\"\\s*:\\s*\"Welcome\"",
+      "\"vendor\"\\s*:\\s*\\{[^}]{0,200}Apache Software Foundation",
+      "\\bCouchDB\\b",
+      "/_utils/",
+      "/_all_dbs"
+    ],
+    "urls": [
+      "/_all_dbs",
+      "/_utils(?:/|$)",
+      "/_session"
+    ],
+    "cookies": [
+      "^AuthSession="
+    ],
+    "version_pattern": "(?:CouchDB[/ ]|\"version\"\\s*:\\s*\")([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\"couchdb\"\\s*:\\s*\"Welcome\"",
+      "Server:.*\\bCouchDB\\b",
+      "X-CouchDB",
+      "\"vendor\"\\s*:\\s*\\{[^}]{0,200}Apache Software Foundation"
+    ],
+    "must_not_have": []
+  },
+  "Cassandra": {
+    "headers": [
+      "Server:.*\\bCassandra\\b",
+      "X-Cassandra"
+    ],
+    "html": [
+      "\\borg\\.apache\\.cassandra\\b",
+      "\\bCQL\\b",
+      "\\bCassandra\\s+[0-9]+\\.[0-9]+",
+      "\\bNative Protocol\\b",
+      "\\bcassandra\\.yaml\\b"
+    ],
+    "urls": [
+      "/cassandra(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Cassandra(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\borg\\.apache\\.cassandra\\b",
+      "\\bNative Protocol\\b",
+      "\\bCassandra\\s+v?[0-9]+\\.[0-9]+",
+      "Server:.*\\bCassandra\\b"
+    ],
+    "must_not_have": []
+  },
+  "Neo4j": {
+    "headers": [
+      "Server:.*\\bNeo4j\\b",
+      "X-Neo4j"
+    ],
+    "html": [
+      "Neo4j Browser",
+      "\\bneo4j_version\\b",
+      "\\bbolt://[^\\s\"\\']+",
+      "\\bNeo4j\\s+v?[0-9]+\\.[0-9]+"
+    ],
+    "urls": [
+      "/browser(?:/|$)",
+      "/db/data(?:/|$)",
+      "/db/neo4j"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:Neo4j(?:[ /]| v)|neo4j_version[\"\\']?\\s*[:=]\\s*[\"\\']?)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Neo4j Browser",
+      "\\bneo4j_version\\b",
+      "\\bbolt://[^\\s\"\\']+",
+      "Server:.*\\bNeo4j\\b",
+      "X-Neo4j"
+    ],
+    "must_not_have": []
+  },
+  "InfluxDB": {
+    "headers": [
+      "X-Influxdb-Version:\\s*[0-9]+\\.[0-9]+",
+      "X-Influxdb-Build:\\s*\\w+"
+    ],
+    "html": [
+      "\\bInfluxDB\\b",
+      "\"influxdb\"\\s*:",
+      "\\binfluxdb_version\\b"
+    ],
+    "urls": [
+      "/ping(?:$|[?#])",
+      "/write(?:$|[?#])",
+      "/query(?:$|[?#])"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:X-Influxdb-Version:\\s*|InfluxDB(?:[ /]| v))([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Influxdb-Version:\\s*[0-9]+\\.[0-9]+",
+      "X-Influxdb-Build:",
+      "\"influxdb\"\\s*:",
+      "\\binfluxdb_version\\b"
+    ],
+    "must_not_have": []
+  },
+  "ClickHouse": {
+    "headers": [
+      "X-ClickHouse-Summary:",
+      "X-ClickHouse-Query-Id:",
+      "X-ClickHouse-Format:",
+      "X-ClickHouse-Server-Display-Name:"
+    ],
+    "html": [
+      "\\bClickHouse\\b",
+      "\\bDB::Exception\\b",
+      "\\bclickhouse-server\\b",
+      "\\bClickHouse\\s+server\\b"
+    ],
+    "urls": [
+      "/clickhouse(?:/|$)",
+      "/play(?:$|[?#])"
+    ],
+    "cookies": [],
+    "version_pattern": "ClickHouse(?: server)?(?:[ /]| version\\s+)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-ClickHouse-Summary:",
+      "X-ClickHouse-Query-Id:",
+      "X-ClickHouse-Format:",
+      "\\bDB::Exception\\b",
+      "\\bclickhouse-server\\b",
+      "ClickHouse(?: server)?\\s+v?[0-9]+\\.[0-9]+"
+    ],
+    "must_not_have": []
+  },
+  "DB2": {
+    "headers": [
+      "Server:.*\\bDB2\\b",
+      "X-DB2"
+    ],
+    "html": [
+      "\\bDB2 SQL error\\b",
+      "\\bCOM\\.ibm\\.db2\\b",
+      "\\bDB2/LINUXX8664\\b",
+      "\\bDB2\\s+[0-9]+\\.[0-9]+",
+      "\\bSQLCODE\\b[^<]{0,100}\\bSQLSTATE\\b"
+    ],
+    "urls": [
+      "/db2(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:DB2[/ ]|DB2\\s+Version\\s+|DB2\\s+v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bDB2 SQL error\\b",
+      "\\bCOM\\.ibm\\.db2\\b",
+      "\\bDB2/LINUXX8664\\b",
+      "Server:.*\\bDB2\\b",
+      "\\bDB2\\s+[0-9]+\\.[0-9]+"
+    ],
+    "must_not_have": []
   }
 }

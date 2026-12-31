@@ -24,8 +24,11 @@
       "\\.php[345](?:$|[?#])",
       "\\.phtml(?:$|[?#])"
     ],
-    "cookies": ["^PHPSESSID$", "^php"],
-    "version_pattern": "PHP/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^PHPSESSID$",
+      "^php"
+    ],
+    "version_pattern": "PHP(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*PHP",
       "\\bPHPSESSID\\b",
@@ -37,7 +40,6 @@
       "Server:.*\\bApache-Coyote\\b"
     ]
   },
-
   "Python": {
     "headers": [
       "X-Powered-By:\\s*Python",
@@ -57,8 +59,11 @@
       "/django(?:/|$)",
       "/flask(?:/|$)"
     ],
-    "cookies": ["^csrftoken$", "^sessionid$"],
-    "version_pattern": "Python/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^csrftoken$",
+      "^sessionid$"
+    ],
+    "version_pattern": "Python(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*Python",
       "Server:.*\\b(?:Werkzeug|gunicorn|uvicorn)\\b",
@@ -71,7 +76,6 @@
       "X-Powered-By:\\s*Express"
     ]
   },
-
   "Java": {
     "headers": [
       "X-Powered-By:\\s*(?:Servlet|JSP|Java)",
@@ -92,8 +96,10 @@
       "\\.jws(?:$|[?#])",
       "/servlet(?:/|$)"
     ],
-    "cookies": ["^JSESSIONID$"],
-    "version_pattern": "Java/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^JSESSIONID$"
+    ],
+    "version_pattern": "Java(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*(?:Servlet|JSP|Java)",
       "Server:.*\\bApache-Coyote\\b",
@@ -105,7 +111,6 @@
       "X-Powered-By:\\s*Express"
     ]
   },
-
   "Node.js": {
     "headers": [
       "X-Powered-By:\\s*Express",
@@ -126,8 +131,11 @@
       "/socket\\.io(?:/|$)",
       "/node(?:/|$)"
     ],
-    "cookies": ["^connect\\.sid$", "^node_session$"],
-    "version_pattern": "Node(?:\\.js)?/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^connect\\.sid$",
+      "^node_session$"
+    ],
+    "version_pattern": "Node(?:\\.js)?(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*Express",
       "X-Powered-By:\\s*Node(?:\\.js)?",
@@ -141,7 +149,6 @@
       "Server:.*\\bApache-Coyote\\b"
     ]
   },
-
   "Ruby": {
     "headers": [
       "X-Powered-By:\\s*(?:Phusion Passenger|Ruby)",
@@ -158,8 +165,11 @@
       "\\.rhtml(?:$|[?#])",
       "/rails(?:/|$)"
     ],
-    "cookies": ["^_rails_session$", "^rack\\.session$"],
-    "version_pattern": "Ruby/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^_rails_session$",
+      "^rack\\.session$"
+    ],
+    "version_pattern": "Ruby(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*(?:Phusion Passenger|Ruby)",
       "X-Runtime:",
@@ -171,7 +181,6 @@
       "X-Powered-By:\\s*Express"
     ]
   },
-
   "Go": {
     "headers": [
       "X-Powered-By:\\s*Go",
@@ -188,8 +197,10 @@
       "\\.go(?:$|[?#])",
       "/golang(?:/|$)"
     ],
-    "cookies": ["^go_session$"],
-    "version_pattern": "Go/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^go_session$"
+    ],
+    "version_pattern": "Go(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*Go",
       "Server:.*\\bGo(?:-http)?\\b",
@@ -201,7 +212,6 @@
       "X-Powered-By:\\s*Express"
     ]
   },
-
   "C#": {
     "headers": [
       "X-Powered-By:\\s*ASP\\.NET",
@@ -221,8 +231,11 @@
       "\\.ascx(?:$|[?#])",
       "\\.cshtml(?:$|[?#])"
     ],
-    "cookies": ["^ASP\\.NET_SessionId$", "^ASPSESSION"],
-    "version_pattern": "(?:ASP\\.NET|C#)/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^ASP\\.NET_SessionId$",
+      "^ASPSESSION"
+    ],
+    "version_pattern": "ASP\\.NET(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*ASP\\.NET",
       "X-AspNet-Version:",
@@ -234,7 +247,6 @@
       "X-Powered-By:\\s*Express"
     ]
   },
-
   "Perl": {
     "headers": [
       "X-Powered-By:\\s*Perl",
@@ -252,13 +264,197 @@
       "\\.pm(?:$|[?#])",
       "\\.cgi(?:$|[?#])"
     ],
-    "cookies": ["^perl_session$"],
-    "version_pattern": "Perl/([0-9]+(?:\\.[0-9]+)*)",
+    "cookies": [
+      "^perl_session$"
+    ],
+    "version_pattern": "Perl(?:[ /]| v)([0-9]+(?:\\.[0-9]+)+)",
     "must_have": [
       "X-Powered-By:\\s*Perl",
       "#!/usr/bin/(?:env\\s+)?perl",
       "\\buse\\s+strict\\s*;",
       "href=[\"'][^\"']*\\.(?:pl|cgi|pm)(?:$|[?#\"'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "TypeScript": {
+    "headers": [
+      "X-Powered-By:\\s*TypeScript",
+      "X-TypeScript-Version:\\s*[0-9]+(?:\\.[0-9]+)+"
+    ],
+    "html": [
+      "typescript(?:@[0-9]+\\.[0-9]+\\.[0-9]+|\\.js|\\.min\\.js)?",
+      "\\btsconfig\\.json\\b",
+      "\\bts-node\\b",
+      "//\\s*@ts-(?:check|ignore|nocheck)\\b"
+    ],
+    "urls": [
+      "\\.ts(?:$|[?#])",
+      "/typescript(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:TypeScript|typescript)[@/ -]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*TypeScript",
+      "X-TypeScript-Version:",
+      "\\btsconfig\\.json\\b",
+      "\\bts-node\\b",
+      "//\\s*@ts-(?:check|ignore|nocheck)\\b",
+      "href=[\"\\'][^\"\\']*\\.ts(?:$|[?#\"\\'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "Kotlin": {
+    "headers": [
+      "X-Powered-By:\\s*Kotlin",
+      "X-Kotlin-Version:\\s*[0-9]+(?:\\.[0-9]+)+"
+    ],
+    "html": [
+      "\\bkotlin(?:x)?\\b",
+      "\\bkotlin-stdlib\\b",
+      "\\bKotlin\\s+v?[0-9]+\\.[0-9]+"
+    ],
+    "urls": [
+      "\\.kt(?:$|[?#])",
+      "/kotlin(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Kotlin(?:[/ ]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*Kotlin",
+      "X-Kotlin-Version:",
+      "\\bkotlin-stdlib\\b",
+      "href=[\"\\'][^\"\\']*\\.kt(?:$|[?#\"\\'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "Rust": {
+    "headers": [
+      "Server:.*\\b(?:actix-web|warp|rocket|hyper)\\b",
+      "X-Powered-By:\\s*Rust"
+    ],
+    "html": [
+      "\\brustc\\b",
+      "\\bcargo\\.toml\\b",
+      "\\b\\[\\[package\\]\\]\\b",
+      "\\bRust\\s+v?[0-9]+\\.[0-9]+",
+      "\\btokio::"
+    ],
+    "urls": [
+      "\\.rs(?:$|[?#])",
+      "/rust(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Rust(?:[/ ]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*Rust",
+      "\\brustc\\b",
+      "\\bcargo\\.toml\\b",
+      "\\btokio::",
+      "Server:.*\\b(?:actix-web|rocket)\\b",
+      "href=[\"\\'][^\"\\']*\\.rs(?:$|[?#\"\\'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "Scala": {
+    "headers": [
+      "X-Powered-By:\\s*Scala",
+      "X-Scala-Version:\\s*[0-9]+(?:\\.[0-9]+)+"
+    ],
+    "html": [
+      "\\bscalaVersion\\b",
+      "\\bscala-library\\b",
+      "\\bakka\\.actor\\b",
+      "\\bplay\\.api\\b",
+      "\\bScala\\s+v?[0-9]+\\.[0-9]+"
+    ],
+    "urls": [
+      "\\.scala(?:$|[?#])",
+      "/scala(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Scala(?:[/ ]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*Scala",
+      "X-Scala-Version:",
+      "\\bscalaVersion\\b",
+      "\\bscala-library\\b",
+      "\\bakka\\.actor\\b",
+      "\\bplay\\.api\\b",
+      "href=[\"\\'][^\"\\']*\\.scala(?:$|[?#\"\\'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "Elixir": {
+    "headers": [
+      "X-Powered-By:\\s*Elixir",
+      "X-Elixir-Version:\\s*[0-9]+(?:\\.[0-9]+)+"
+    ],
+    "html": [
+      "\\bmix\\.exs\\b",
+      "\\bElixir\\.[A-Z]\\w+",
+      "\\bphoenix_live_view\\b",
+      "\\bElixir\\s+v?[0-9]+\\.[0-9]+",
+      "\\biex\\b"
+    ],
+    "urls": [
+      "\\.exs?(?:$|[?#])",
+      "/elixir(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Elixir(?:[/ ]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*Elixir",
+      "X-Elixir-Version:",
+      "\\bmix\\.exs\\b",
+      "\\bElixir\\.[A-Z]\\w+",
+      "\\bphoenix_live_view\\b",
+      "href=[\"\\'][^\"\\']*\\.exs?(?:$|[?#\"\\'])"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "X-Powered-By:\\s*Express"
+    ]
+  },
+  "Lua": {
+    "headers": [
+      "X-Powered-By:\\s*(?:Lua|LuaJIT)",
+      "Server:.*\\bLua\\b"
+    ],
+    "html": [
+      "\\bLuaJIT\\b",
+      "\\bLua\\s+v?[0-9]+\\.[0-9]+",
+      "\\blua_version\\b",
+      "\\blocal\\s+function\\s+\\w+\\s*\\(",
+      "\\bngx\\.[a-z_]+\\b",
+      "\\bOpenResty\\b"
+    ],
+    "urls": [
+      "\\.lua(?:$|[?#])",
+      "/lua(?:/|$)"
+    ],
+    "cookies": [],
+    "version_pattern": "Lua(?:JIT)?(?:[/ ]| v)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*(?:Lua|LuaJIT)",
+      "\\bLuaJIT\\b",
+      "\\blua_version\\b",
+      "\\bngx\\.[a-z_]+\\b",
+      "href=[\"\\'][^\"\\']*\\.lua(?:$|[?#\"\\'])"
     ],
     "must_not_have": [
       "X-Powered-By:\\s*PHP",

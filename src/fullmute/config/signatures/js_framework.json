@@ -15,13 +15,21 @@
       "jquery.*\\.map",
       "/jquery-"
     ],
-    "urls": ["/jquery", "/jquery.*\\.js"],
+    "urls": [
+      "/jquery",
+      "/jquery.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "jquery-([0-9.]+)\\.js",
-    "must_have": ["jquery|jQuery"]
+    "version_pattern": "(?:jquery|jQuery)[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "jquery",
+      "jQuery"
+    ]
   },
   "React": {
-    "headers": ["X-React"],
+    "headers": [
+      "X-React"
+    ],
     "html": [
       "react-([0-9.]+)\\.js|react.*\\.js",
       "react-dom-([0-9.]+)\\.js|react-dom.*\\.js",
@@ -37,13 +45,23 @@
       "react.*\\.production\\.min\\.js",
       "/react/"
     ],
-    "urls": ["/react", "/react.*\\.js"],
+    "urls": [
+      "/react",
+      "/react.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "(?:react|react-dom)-([0-9.]+)\\.js",
-    "must_have": ["react|React"]
+    "version_pattern": "(?:react|react-dom)[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\breact(?:-dom)?(?:[-./@]|\\.js|\\b)",
+      "__REACT_",
+      "react-dom",
+      "ReactVersion"
+    ]
   },
   "Vue.js": {
-    "headers": ["X-Vue"],
+    "headers": [
+      "X-Vue"
+    ],
     "html": [
       "vue-([0-9.]+)\\.js|vue.*\\.js",
       "Vue\\.prototype",
@@ -57,13 +75,22 @@
       "vue.*\\.development\\.js",
       "/vue/"
     ],
-    "urls": ["/vue", "/vue.*\\.js"],
+    "urls": [
+      "/vue",
+      "/vue.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "vue-([0-9.]+)\\.js",
-    "must_have": ["vue|Vue"]
+    "version_pattern": "vue(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bvue(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "__vue__",
+      "vue-"
+    ]
   },
   "Angular": {
-    "headers": ["X-Angular"],
+    "headers": [
+      "X-Angular"
+    ],
     "html": [
       "angular-([0-9.]+)\\.js|angular.*\\.js",
       "ng-app",
@@ -77,10 +104,18 @@
       "angular-([0-9.]+)\\.min\\.js|angular.*\\.min\\.js",
       "/angular/"
     ],
-    "urls": ["/angular", "/angular.*\\.js"],
+    "urls": [
+      "/angular",
+      "/angular.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "angular-([0-9.]+)\\.js",
-    "must_have": ["angular|Angular"]
+    "version_pattern": "angular(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bangular(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "ng-app",
+      "ng-controller",
+      "angular\\.module"
+    ]
   },
   "Bootstrap": {
     "headers": [],
@@ -96,10 +131,15 @@
       "bootstrap-([0-9.]+)\\.min\\.js|bootstrap.*\\.min\\.js",
       "/bootstrap/"
     ],
-    "urls": ["/bootstrap", "/bootstrap.*\\.js"],
+    "urls": [
+      "/bootstrap",
+      "/bootstrap.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "bootstrap-([0-9.]+)\\.js",
-    "must_have": ["bootstrap"]
+    "version_pattern": "bootstrap[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bbootstrap(?:[-./@]|\\.min\\.|\\b)"
+    ]
   },
   "Lodash": {
     "headers": [],
@@ -114,10 +154,17 @@
       "lodash.*\\.min\\.js",
       "/lodash/"
     ],
-    "urls": ["/lodash", "/lodash.*\\.js"],
+    "urls": [
+      "/lodash",
+      "/lodash.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "lodash-([0-9.]+)\\.js",
-    "must_have": ["lodash|_\\."]
+    "version_pattern": "lodash[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\blodash(?:[-./@]|\\.js|\\b)",
+      "_\\.VERSION",
+      "_.templateSettings"
+    ]
   },
   "Moment.js": {
     "headers": [],
@@ -132,10 +179,17 @@
       "moment.*\\.min\\.js",
       "/moment/"
     ],
-    "urls": ["/moment", "/moment.*\\.js"],
+    "urls": [
+      "/moment",
+      "/moment.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "moment-([0-9.]+)\\.js",
-    "must_have": ["moment"]
+    "version_pattern": "moment(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bmoment(?:[-./@]|\\.js|\\b)",
+      "moment\\.locale",
+      "moment\\.tz"
+    ]
   },
   "Axios": {
     "headers": [],
@@ -150,10 +204,17 @@
       "axios.*\\.min\\.js",
       "/axios/"
     ],
-    "urls": ["/axios", "/axios.*\\.js"],
+    "urls": [
+      "/axios",
+      "/axios.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "axios-([0-9.]+)\\.js",
-    "must_have": ["axios"]
+    "version_pattern": "axios[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\baxios(?:[-./@]|\\.js|\\b)",
+      "axios\\.defaults",
+      "axios\\.create"
+    ]
   },
   "Redux": {
     "headers": [],
@@ -169,13 +230,21 @@
       "redux.*\\.min\\.js",
       "/redux/"
     ],
-    "urls": ["/redux", "/redux.*\\.js"],
+    "urls": [
+      "/redux",
+      "/redux.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "redux-([0-9.]+)\\.js",
-    "must_have": ["redux"]
+    "version_pattern": "redux[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bredux(?:[-./@]|\\.js|\\b)",
+      "redux-thunk"
+    ]
   },
   "Webpack": {
-    "headers": ["X-Webpack"],
+    "headers": [
+      "X-Webpack"
+    ],
     "html": [
       "__webpack_require__",
       "__webpack_public_path__",
@@ -188,10 +257,18 @@
       "__webpack_public_path__",
       "webpackHotUpdate"
     ],
-    "urls": ["/webpack", "/webpack.*\\.js"],
+    "urls": [
+      "/webpack",
+      "/webpack.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "webpack-([0-9.]+)\\.js",
-    "must_have": ["webpack"]
+    "version_pattern": "webpack[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "__webpack_require__",
+      "__webpack_public_path__",
+      "webpackHotUpdate",
+      "\\bwebpack(?:[-./@]|\\.js|\\b)"
+    ]
   },
   "Three.js": {
     "headers": [],
@@ -207,10 +284,16 @@
       "three.*\\.min\\.js",
       "/three\\.js/"
     ],
-    "urls": ["/three", "/three.*\\.js"],
+    "urls": [
+      "/three",
+      "/three.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "three-([0-9.]+)\\.js",
-    "must_have": ["three|THREE"]
+    "version_pattern": "three(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bthree(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "THREE\\.Scene"
+    ]
   },
   "D3.js": {
     "headers": [],
@@ -226,9 +309,477 @@
       "d3.*\\.min\\.js",
       "/d3/"
     ],
-    "urls": ["/d3", "/d3.*\\.js"],
+    "urls": [
+      "/d3",
+      "/d3.*\\.js"
+    ],
     "cookies": [],
-    "version_pattern": "d3-([0-9.]+)\\.js",
-    "must_have": ["d3"]
+    "version_pattern": "d3(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "\\bd3(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "d3\\.select"
+    ]
+  },
+  "jQuery UI": {
+    "headers": [],
+    "html": [
+      "jquery-ui(?:[-./@]|\\.js|\\b)",
+      "jquery\\.ui",
+      "ui\\.jquery",
+      "jQuery UI"
+    ],
+    "js": [
+      "jquery-ui(?:[-./@]|\\.js|\\b)",
+      "jquery\\.ui",
+      "ui\\.jquery"
+    ],
+    "urls": [
+      "/jquery-ui",
+      "/jquery\\.ui"
+    ],
+    "cookies": [],
+    "version_pattern": "(?:jquery-ui|jquery\\.ui)[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "jquery-ui",
+      "jquery\\.ui",
+      "ui\\.jquery",
+      "jQuery UI"
+    ]
+  },
+  "Popper.js": {
+    "headers": [],
+    "html": [
+      "popper(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "popperjs",
+      "Popper\\.create"
+    ],
+    "js": [
+      "popper(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "popperjs"
+    ],
+    "urls": [
+      "/popper",
+      "/popper\\.js"
+    ],
+    "cookies": [],
+    "version_pattern": "popper(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "popper\\.js",
+      "popperjs",
+      "Popper\\.create",
+      "popper@"
+    ]
+  },
+  "Chart.js": {
+    "headers": [],
+    "html": [
+      "chart(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "chartjs",
+      "Chart\\.defaults",
+      "new Chart\\s*\\("
+    ],
+    "js": [
+      "chart(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "chartjs"
+    ],
+    "urls": [
+      "/chart",
+      "/chart\\.js"
+    ],
+    "cookies": [],
+    "version_pattern": "chart(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "chart\\.js",
+      "chartjs",
+      "Chart\\.defaults",
+      "new Chart\\s*\\("
+    ]
+  },
+  "Socket.IO": {
+    "headers": [],
+    "html": [
+      "socket\\.io(?:-client)?(?:[-./@]|\\.js|\\b)",
+      "io\\.connect\\s*\\(",
+      "/socket\\.io/"
+    ],
+    "js": [
+      "socket\\.io(?:-client)?(?:[-./@]|\\.js|\\b)",
+      "/socket\\.io"
+    ],
+    "urls": [
+      "/socket\\.io"
+    ],
+    "cookies": [],
+    "version_pattern": "socket\\.io(?:-client)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "socket\\.io",
+      "io\\.connect\\s*\\("
+    ]
+  },
+  "Alpine.js": {
+    "headers": [],
+    "html": [
+      "alpine(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "alpinejs",
+      "x-data\\s*=",
+      "Alpine\\.(?:data|start)",
+      "x-init"
+    ],
+    "js": [
+      "alpine(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "alpinejs"
+    ],
+    "urls": [
+      "/alpine"
+    ],
+    "cookies": [],
+    "version_pattern": "alpine(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "alpine(?:\\.js|-)|alpinejs",
+      "x-data\\s*=",
+      "Alpine\\.(?:data|start)",
+      "Alpine\\.version"
+    ]
+  },
+  "Handlebars": {
+    "headers": [],
+    "html": [
+      "handlebars(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "Handlebars\\.compile",
+      "handlebarsjs"
+    ],
+    "js": [
+      "handlebars(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "Handlebars\\.compile"
+    ],
+    "urls": [
+      "/handlebars"
+    ],
+    "cookies": [],
+    "version_pattern": "handlebars(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "handlebars",
+      "Handlebars\\."
+    ]
+  },
+  "Underscore.js": {
+    "headers": [],
+    "html": [
+      "underscore(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "_\\.VERSION",
+      "underscorejs"
+    ],
+    "js": [
+      "underscore(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "_\\.VERSION"
+    ],
+    "urls": [
+      "/underscore"
+    ],
+    "cookies": [],
+    "version_pattern": "underscore(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "underscore",
+      "_\\.VERSION"
+    ]
+  },
+  "GSAP": {
+    "headers": [],
+    "html": [
+      "gsap(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "TweenMax",
+      "TimelineMax",
+      "gsap\\.to",
+      "greensock"
+    ],
+    "js": [
+      "gsap(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "TweenMax",
+      "TimelineMax"
+    ],
+    "urls": [
+      "/gsap",
+      "/greensock"
+    ],
+    "cookies": [],
+    "version_pattern": "gsap(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "gsap",
+      "TweenMax",
+      "TimelineMax",
+      "greensock"
+    ]
+  },
+  "Swiper": {
+    "headers": [],
+    "html": [
+      "swiper(?:-bundle)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "swiper\\.min\\.(?:css|js)",
+      "new Swiper\\s*\\(",
+      "swiperjs"
+    ],
+    "js": [
+      "swiper(?:-bundle)?(?:[-./@]|\\.js|\\b)",
+      "new Swiper\\s*\\("
+    ],
+    "urls": [
+      "/swiper"
+    ],
+    "cookies": [],
+    "version_pattern": "swiper(?:-bundle)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "swiper",
+      "new Swiper\\s*\\("
+    ]
+  },
+  "Select2": {
+    "headers": [],
+    "html": [
+      "select2(?:[-./@]|\\.min\\.|\\.(?:js|css)|\\b)",
+      "select2\\s*\\(",
+      "\\.select2"
+    ],
+    "js": [
+      "select2(?:[-./@]|\\.(?:js|css)|\\b)",
+      "select2\\s*\\("
+    ],
+    "urls": [
+      "/select2"
+    ],
+    "cookies": [],
+    "version_pattern": "select2[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "select2"
+    ]
+  },
+  "Tailwind CSS": {
+    "headers": [],
+    "html": [
+      "tailwind(?:css)?(?:[-./@]|\\.min\\.|\\.(?:css|js)|\\b)",
+      "cdn\\.tailwindcss\\.com",
+      "tailwindcss"
+    ],
+    "js": [
+      "tailwind(?:css)?(?:[-./@]|\\.(?:css|js)|\\b)"
+    ],
+    "urls": [
+      "/tailwind"
+    ],
+    "cookies": [],
+    "version_pattern": "tailwind(?:css)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "tailwindcss",
+      "tailwind(?:[-./@]|\\.min\\.|\\.css)"
+    ]
+  },
+  "Font Awesome": {
+    "headers": [],
+    "html": [
+      "font-?awesome(?:-free)?(?:[-./@]|\\.min\\.|\\.css|\\b)",
+      "fontawesome",
+      "fa-(?:solid|regular|brands|light|thin)",
+      "fortawesome"
+    ],
+    "js": [
+      "font-?awesome(?:-free)?(?:[-./@]|\\.js|\\b)",
+      "fontawesome",
+      "fortawesome"
+    ],
+    "urls": [
+      "/fontawesome",
+      "/font-awesome"
+    ],
+    "cookies": [],
+    "version_pattern": "font-?awesome(?:-free)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "fontawesome",
+      "font-awesome",
+      "fa-(?:solid|regular|brands)"
+    ]
+  },
+  "Next.js": {
+    "headers": [
+      "X-Powered-By:\\s*Next\\.js",
+      "X-Nextjs-"
+    ],
+    "html": [
+      "__NEXT_DATA__",
+      "/_next/static/",
+      "next/script",
+      "next/image"
+    ],
+    "js": [
+      "/_next/static/",
+      "next(?:\\.js)?(?:[-./@]|\\.js|\\b)"
+    ],
+    "urls": [
+      "/_next/"
+    ],
+    "cookies": [],
+    "version_pattern": "next(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "__NEXT_DATA__",
+      "/_next/static/",
+      "X-Powered-By:\\s*Next\\.js"
+    ]
+  },
+  "Nuxt.js": {
+    "headers": [
+      "X-Powered-By:\\s*Nuxt"
+    ],
+    "html": [
+      "__NUXT__",
+      "/_nuxt/",
+      "nuxt-link",
+      "nuxt-data"
+    ],
+    "js": [
+      "/_nuxt/",
+      "nuxt(?:\\.js)?(?:[-./@]|\\.js|\\b)"
+    ],
+    "urls": [
+      "/_nuxt/"
+    ],
+    "cookies": [],
+    "version_pattern": "nuxt(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "__NUXT__",
+      "/_nuxt/",
+      "X-Powered-By:\\s*Nuxt"
+    ]
+  },
+  "HTMX": {
+    "headers": [
+      "HX-Request",
+      "HX-Trigger"
+    ],
+    "html": [
+      "htmx(?:\\.org|\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "hx-(?:get|post|put|delete|swap|target|trigger)",
+      "htmx\\.ajax"
+    ],
+    "js": [
+      "htmx(?:\\.org|\\.js)?(?:[-./@]|\\.js|\\b)"
+    ],
+    "urls": [
+      "/htmx"
+    ],
+    "cookies": [],
+    "version_pattern": "htmx(?:\\.org|\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "htmx",
+      "hx-(?:get|post|put|delete|swap|target|trigger)"
+    ]
+  },
+  "Preact": {
+    "headers": [],
+    "html": [
+      "preact(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "__PREACT",
+      "preact\\.h\\s*\\("
+    ],
+    "js": [
+      "preact(?:\\.js)?(?:[-./@]|\\.js|\\b)"
+    ],
+    "urls": [
+      "/preact"
+    ],
+    "cookies": [],
+    "version_pattern": "preact[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "preact"
+    ]
+  },
+  "Ember.js": {
+    "headers": [
+      "X-Ember"
+    ],
+    "html": [
+      "ember(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "Ember\\.VERSION",
+      "ember-cli",
+      "ember-source"
+    ],
+    "js": [
+      "ember(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "ember-cli"
+    ],
+    "urls": [
+      "/ember"
+    ],
+    "cookies": [],
+    "version_pattern": "ember(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "ember\\.js",
+      "Ember\\.VERSION",
+      "ember-cli",
+      "ember-source"
+    ]
+  },
+  "Backbone.js": {
+    "headers": [],
+    "html": [
+      "backbone(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "Backbone\\.VERSION",
+      "Backbone\\.Model",
+      "Backbone\\.View"
+    ],
+    "js": [
+      "backbone(?:\\.js)?(?:[-./@]|\\.js|\\b)"
+    ],
+    "urls": [
+      "/backbone"
+    ],
+    "cookies": [],
+    "version_pattern": "backbone(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "backbone(?:[@/_-]|\\.js)",
+      "Backbone\\.VERSION",
+      "Backbone\\.(?:Model|View)"
+    ]
+  },
+  "Leaflet": {
+    "headers": [],
+    "html": [
+      "leaflet(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "leaflet\\.css",
+      "L\\.map\\s*\\(",
+      "Leaflet\\.version"
+    ],
+    "js": [
+      "leaflet(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "L\\.map\\s*\\("
+    ],
+    "urls": [
+      "/leaflet"
+    ],
+    "cookies": [],
+    "version_pattern": "leaflet(?:\\.js)?[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "leaflet",
+      "L\\.map\\s*\\("
+    ]
+  },
+  "RxJS": {
+    "headers": [],
+    "html": [
+      "rxjs(?:\\.js)?(?:[-./@]|\\.min\\.|\\.js|\\b)",
+      "Rx\\.Observable",
+      "rxjs\\.umd",
+      "rxjs\\.min"
+    ],
+    "js": [
+      "rxjs(?:\\.js)?(?:[-./@]|\\.js|\\b)",
+      "Rx\\.Observable"
+    ],
+    "urls": [
+      "/rxjs"
+    ],
+    "cookies": [],
+    "version_pattern": "rxjs[@/_-]v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "rxjs",
+      "Rx\\.Observable"
+    ]
   }
 }

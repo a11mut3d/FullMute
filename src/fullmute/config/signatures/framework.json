@@ -1,22 +1,42 @@
 {
   "Laravel": {
-    "headers": ["X-Powered-By: Laravel/([0-9.]+)|X-Powered-By: Laravel", "X-Framework: Laravel"],
+    "headers": [
+      "X-Powered-By:\\s*Laravel(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Framework:\\s*Laravel"
+    ],
     "html": [
       "csrf-token",
       "_token",
       "laravel",
-      "app\\/Http",
-      "Illuminate\\\\",
+      "app/Http",
+      "Illuminate\\\\\\\\",
       "Session::",
       "Route::",
       "<!-- Laravel -->"
     ],
-    "version_pattern": "Laravel/([0-9.]+)",
-    "must_have": ["laravel", "Illuminate", "csrf-token"],
-    "must_not_have": ["django", "rails", "express", "flask"]
+    "version_pattern": "Laravel(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "laravel",
+      "Illuminate",
+      "csrf-token",
+      "laravel_session"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "express",
+      "flask"
+    ],
+    "cookies": [
+      "laravel_session",
+      "XSRF-TOKEN"
+    ]
   },
   "Django": {
-    "headers": ["X-Powered-By: Django/([0-9.]+)|X-Powered-By: Django", "X-Frame-Options: SAMEORIGIN"],
+    "headers": [
+      "X-Powered-By:\\s*Django(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Frame-Options:\\s*SAMEORIGIN"
+    ],
     "html": [
       "csrfmiddlewaretoken",
       "__admin__",
@@ -26,12 +46,32 @@
       "/admin/jsi18n/",
       "<!-- django -->"
     ],
-    "version_pattern": "Django/([0-9.]+)",
-    "must_have": ["csrfmiddlewaretoken", "Django", "/static/admin/"],
-    "must_not_have": ["laravel", "rails", "express", "flask", "php", "wordpress"]
+    "version_pattern": "Django(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "csrfmiddlewaretoken",
+      "Django",
+      "/static/admin/"
+    ],
+    "must_not_have": [
+      "laravel",
+      "rails",
+      "express",
+      "flask",
+      "wordpress"
+    ],
+    "cookies": [
+      "csrftoken",
+      "sessionid"
+    ]
   },
   "Ruby on Rails": {
-    "headers": ["X-Runtime", "X-Rails", "X-Request-Id", "X-Powered-By: Ruby on Rails/([0-9.]+)|X-Powered-By: Ruby"],
+    "headers": [
+      "X-Runtime:",
+      "X-Rails:",
+      "X-Rails-Version:\\s*([0-9]+(?:\\.[0-9]+)+)",
+      "X-Request-Id:",
+      "X-Powered-By:\\s*Ruby on Rails(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
     "html": [
       "csrf-token",
       "rails",
@@ -40,12 +80,28 @@
       "action=\"/rails/",
       "<!-- Rails -->"
     ],
-    "version_pattern": "Ruby on Rails/([0-9.]+)",
-    "must_have": ["rails", "data-remote", "data-method"],
-    "must_not_have": ["django", "laravel", "express", "flask"]
+    "version_pattern": "(?:X-Rails-Version:\\s*|(?:Ruby on Rails|Rails)(?:/|\\s+v?))([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "rails",
+      "data-remote",
+      "data-method"
+    ],
+    "must_not_have": [
+      "django",
+      "laravel",
+      "express",
+      "flask"
+    ],
+    "cookies": [
+      "_rails_session",
+      "rack\\.session"
+    ]
   },
   "Express.js": {
-    "headers": ["X-Powered-By: Express/([0-9.]+)|X-Powered-By: Express", "X-Powered-By: Express/([0-9.]+)|X-Powered-By: Express/", "X-Powered-By: connect"],
+    "headers": [
+      "X-Powered-By:\\s*Express(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Powered-By:\\s*connect"
+    ],
     "html": [
       "express",
       "Express",
@@ -54,12 +110,29 @@
       "res\\.render",
       "<!-- express -->"
     ],
-    "version_pattern": "Express/([0-9.]+)",
-    "must_have": ["X-Powered-By: Express", "express"],
-    "must_not_have": ["django", "rails", "laravel", "flask", "php", "asp"]
+    "version_pattern": "Express/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By: Express",
+      "__express__",
+      "app\\.use\\(",
+      "res\\.render",
+      "node_modules/express"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "flask",
+      "X-Powered-By:\\s*PHP",
+      "asp"
+    ]
   },
   "Spring Boot": {
-    "headers": ["X-Application-Context", "X-SpringBoot-([0-9.]+)|X-SpringBoot-"],
+    "headers": [
+      "X-Application-Context",
+      "X-SpringBoot-([0-9]+(?:\\.[0-9]+)+)",
+      "X-SpringBoot-"
+    ],
     "html": [
       "spring",
       "Spring",
@@ -68,12 +141,27 @@
       "@Service",
       "<!-- Spring Boot -->"
     ],
-    "version_pattern": "SpringBoot-([0-9.]+)",
-    "must_have": ["X-Application-Context", "spring", "thymeleaf"],
-    "must_not_have": ["django", "rails", "laravel", "express", "php"]
+    "version_pattern": "(?:SpringBoot|Spring Boot)/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Application-Context",
+      "thymeleaf",
+      "org.springframework",
+      "spring-boot",
+      "X-SpringBoot-"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express",
+      "X-Powered-By:\\s*PHP"
+    ]
   },
   "Symfony": {
-    "headers": ["X-Powered-By: Symfony/([0-9.]+)|X-Powered-By: Symfony", "X-Symfony-([0-9.]+)|X-Symfony-"],
+    "headers": [
+      "X-Powered-By: Symfony/([0-9.]+)|X-Powered-By: Symfony",
+      "X-Symfony-([0-9.]+)|X-Symfony-"
+    ],
     "html": [
       "symfony",
       "Symfony",
@@ -82,12 +170,28 @@
       "/web/bundles/",
       "<!-- Symfony -->"
     ],
-    "version_pattern": "(?:Symfony|X-Symfony)-([0-9.]+)",
-    "must_have": ["symfony", "bundles", "X-Powered-By: Symfony"],
-    "must_not_have": ["django", "rails", "laravel", "express", "php"]
+    "version_pattern": "(?:Symfony|X-Symfony)-?(?:/)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "symfony",
+      "bundles",
+      "X-Powered-By: Symfony"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express"
+    ],
+    "cookies": [
+      "sf_session",
+      "symfony"
+    ]
   },
   "Yii": {
-    "headers": ["X-Powered-By: Yii Framework/([0-9.]+)|X-Powered-By: Yii Framework", "X-Yii-([0-9.]+)|X-Yii-"],
+    "headers": [
+      "X-Powered-By: Yii Framework/([0-9.]+)|X-Powered-By: Yii Framework",
+      "X-Yii-([0-9.]+)|X-Yii-"
+    ],
     "html": [
       "yii",
       "Yii",
@@ -95,32 +199,284 @@
       "yiiActiveForm",
       "<!-- Yii Framework -->"
     ],
-    "version_pattern": "(?:Yii Framework|X-Yii)-([0-9.]+)",
-    "must_have": ["yii", "yii.js", "yiiActiveForm"],
-    "must_not_have": ["django", "rails", "laravel", "express", "php"]
+    "version_pattern": "(?:Yii Framework|X-Yii)-?(?:/)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "yii",
+      "yii.js",
+      "yiiActiveForm"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express"
+    ]
   },
   "CodeIgniter": {
-    "headers": ["X-Powered-By: CodeIgniter/([0-9.]+)|X-Powered-By: CodeIgniter", "CI-([0-9.]+)|CI-"],
+    "headers": [
+      "X-Powered-By:\\s*CodeIgniter(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "CI-([0-9]+(?:\\.[0-9]+)+)",
+      "Set-Cookie:.*\\bci_session\\b"
+    ],
     "html": [
       "codeigniter",
       "CodeIgniter",
       "ci_",
       "<!-- CodeIgniter -->"
     ],
-    "version_pattern": "(?:CodeIgniter|CI)-([0-9.]+)",
-    "must_have": ["X-Powered-By: CodeIgniter", "ci_"],
-    "must_not_have": ["django", "rails", "laravel", "express", "php"]
+    "version_pattern": "(?:CodeIgniter|CI)-?(?:/)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By: CodeIgniter",
+      "ci_"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express"
+    ]
   },
   "Flask": {
-    "headers": ["X-Powered-By: Flask/([0-9.]+)|X-Powered-By: Flask", "Server: Werkzeug"],
+    "headers": [
+      "X-Powered-By:\\s*Flask(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "Server:\\s*Werkzeug"
+    ],
     "html": [
       "flask",
       "Flask",
       "<!-- flask -->",
       "url_for\\("
     ],
-    "version_pattern": "Flask/([0-9.]+)",
-    "must_have": ["X-Powered-By: Flask", "flask", "url_for"],
-    "must_not_have": ["django", "rails", "laravel", "express", "php"]
+    "version_pattern": "Flask/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*Flask",
+      "flask",
+      "url_for",
+      "Server:\\s*Werkzeug"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express",
+      "X-Powered-By:\\s*PHP"
+    ]
+  },
+  "ASP.NET Core": {
+    "headers": [
+      "Server:\\s*Kestrel",
+      "X-Powered-By:\\s*ASP\\.NET"
+    ],
+    "html": [
+      "blazor",
+      "_framework/",
+      "aspnetcore",
+      "asp-append-version",
+      "__RequestVerificationToken"
+    ],
+    "urls": [
+      "/_framework/"
+    ],
+    "cookies": [
+      "\\.AspNetCore\\."
+    ],
+    "version_pattern": "ASP\\.NET(?: Core)?/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*ASP\\.NET",
+      "blazor",
+      "_framework/",
+      "asp-append-version",
+      "\\.AspNetCore\\."
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails",
+      "express"
+    ]
+  },
+  "ASP.NET MVC": {
+    "headers": [
+      "X-AspNetMvc-Version:\\s*([0-9]+(?:\\.[0-9]+)+)",
+      "X-AspNet-Version:\\s*([0-9]+(?:\\.[0-9]+)+)"
+    ],
+    "html": [
+      "__RequestVerificationToken",
+      "asp-antiforgery",
+      "asp-controller",
+      "asp-action",
+      "Html\\.AntiForgeryToken"
+    ],
+    "version_pattern": "X-AspNetMvc-Version:\\s*([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-AspNetMvc-Version",
+      "__RequestVerificationToken",
+      "asp-antiforgery",
+      "asp-controller",
+      "asp-action"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails",
+      "express"
+    ]
+  },
+  "Next.js": {
+    "headers": [
+      "X-Powered-By:\\s*Next\\.js(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Nextjs-"
+    ],
+    "html": [
+      "__NEXT_DATA__",
+      "/_next/static/",
+      "next/script",
+      "next/image"
+    ],
+    "urls": [
+      "/_next/"
+    ],
+    "version_pattern": "(?:Next\\.js|next)/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "__NEXT_DATA__",
+      "/_next/static/",
+      "X-Powered-By:\\s*Next\\.js",
+      "X-Nextjs-"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails"
+    ]
+  },
+  "Nuxt.js": {
+    "headers": [
+      "X-Powered-By:\\s*Nuxt(?:\\.js)?(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "__NUXT__",
+      "/_nuxt/",
+      "nuxt-link",
+      "nuxt-data"
+    ],
+    "urls": [
+      "/_nuxt/"
+    ],
+    "version_pattern": "Nuxt(?:\\.js)?/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "__NUXT__",
+      "/_nuxt/",
+      "nuxt-link",
+      "X-Powered-By:\\s*Nuxt"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails"
+    ]
+  },
+  "FastAPI": {
+    "headers": [
+      "X-Powered-By:\\s*FastAPI(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "Server:\\s*uvicorn"
+    ],
+    "html": [
+      "fastapi",
+      "Swagger UI",
+      "swagger-ui",
+      "/openapi\\.json",
+      "Redoc"
+    ],
+    "urls": [
+      "/openapi\\.json",
+      "/docs",
+      "/redoc"
+    ],
+    "version_pattern": "FastAPI/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*FastAPI",
+      "fastapi",
+      "/openapi\\.json",
+      "swagger-ui"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails"
+    ]
+  },
+  "NestJS": {
+    "headers": [
+      "X-Powered-By:\\s*NestJS(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "__NESTJS__",
+      "nestjs\\.com",
+      "@nestjs/"
+    ],
+    "version_pattern": "NestJS/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "X-Powered-By:\\s*NestJS",
+      "__NESTJS__",
+      "nestjs\\.com",
+      "@nestjs/"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails"
+    ]
+  },
+  "CakePHP": {
+    "headers": [
+      "X-Powered-By:\\s*CakePHP(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "Set-Cookie:.*\\bCAKEPHP\\b"
+    ],
+    "html": [
+      "CakePHP",
+      "cake\\.min\\.js",
+      "cake-error",
+      "CAKEPHP"
+    ],
+    "cookies": [
+      "CAKEPHP"
+    ],
+    "version_pattern": "CakePHP/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "CakePHP",
+      "CAKEPHP",
+      "cake\\.min\\.js"
+    ],
+    "must_not_have": [
+      "django",
+      "rails",
+      "laravel",
+      "express"
+    ]
+  },
+  "Phoenix": {
+    "headers": [
+      "X-Powered-By:\\s*Phoenix(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "Server:\\s*Cowboy"
+    ],
+    "html": [
+      "phx-",
+      "phoenix_live_view",
+      "live-view",
+      "phoenix\\.js"
+    ],
+    "version_pattern": "Phoenix/([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "phx-",
+      "phoenix_live_view",
+      "X-Powered-By:\\s*Phoenix",
+      "phoenix\\.js"
+    ],
+    "must_not_have": [
+      "X-Powered-By:\\s*PHP",
+      "django",
+      "rails",
+      "laravel"
+    ]
   }
 }

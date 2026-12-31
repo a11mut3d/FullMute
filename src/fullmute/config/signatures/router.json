@@ -1,152 +1,666 @@
 {
   "TP-Link": {
     "weight": 85,
-    "headers": ["TP-LINK"],
-    "html_strong": ["tplogin", "tplinklogin", "TP-Link Wireless"],
-    "html_weak": ["TP-Link"],
-    "urls": ["/login", "/userRpm", "/cgi-bin/tplink"],
-    "titles": ["TP-Link"],
-    "version_pattern": "Firmware Version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "TP-LINK"
+    ],
+    "html_strong": [
+      "tplogin",
+      "tplinklogin",
+      "TP-Link Wireless",
+      "tplinkwifi\\.net",
+      "tplink\\.com"
+    ],
+    "html_weak": [
+      "\\bTP-Link\\b"
+    ],
+    "urls": [
+      "/login",
+      "/userRpm",
+      "/cgi-bin/tplink"
+    ],
+    "titles": [
+      "\\bTP-Link\\b"
+    ],
+    "version_pattern": "(?:Firmware|Software) Version[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "D-Link": {
     "weight": 85,
-    "headers": ["D-Link"],
-    "html_strong": ["mydlink", "session_key.cgi", "D-Link Router"],
-    "html_weak": ["D-Link", "dlink"],
-    "urls": ["/login", "/session_key.cgi", "/cgi-bin/dlink"],
-    "titles": ["D-Link"],
-    "version_pattern": "Firmware:\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "dlink.com"]
+    "headers": [
+      "D-Link"
+    ],
+    "html_strong": [
+      "mydlink",
+      "session_key\\.cgi",
+      "D-Link Router",
+      "dlink\\.com"
+    ],
+    "html_weak": [
+      "\\bD-Link\\b"
+    ],
+    "urls": [
+      "/login",
+      "/session_key.cgi",
+      "/cgi-bin/dlink"
+    ],
+    "titles": [
+      "\\bD-Link\\b"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "dlink.com"
+    ]
   },
   "Netgear": {
     "weight": 85,
-    "headers": ["NETGEAR"],
-    "html_strong": ["ReadySHARE", "genie", "NETGEAR Router"],
-    "html_weak": ["NETGEAR", "netgear"],
-    "urls": ["/login", "/genie", "/cgi-bin/netgear"],
-    "titles": ["NETGEAR"],
-    "version_pattern": "Firmware version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "netgear.com"]
+    "headers": [
+      "NETGEAR"
+    ],
+    "html_strong": [
+      "ReadySHARE",
+      "NETGEAR Router",
+      "NETGEARgenie",
+      "netgear\\.com",
+      "routerlogin\\.net"
+    ],
+    "html_weak": [
+      "\\bNETGEAR\\b"
+    ],
+    "urls": [
+      "/login",
+      "/genie",
+      "/cgi-bin/netgear"
+    ],
+    "titles": [
+      "\\bNETGEAR\\b"
+    ],
+    "version_pattern": "Firmware [Vv]ersion[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "netgear.com"
+    ]
   },
   "Linksys": {
     "weight": 85,
-    "headers": ["Linksys"],
-    "html_strong": ["Smart WiFi", "apply.cgi", "Linksys Router"],
-    "html_weak": ["Linksys", "linksys"],
-    "urls": ["/login", "/apply.cgi", "/cgi-bin/linksys"],
-    "titles": ["Linksys"],
-    "version_pattern": "Version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "linksys.com"]
+    "headers": [
+      "Linksys"
+    ],
+    "html_strong": [
+      "Smart WiFi",
+      "apply\\.cgi",
+      "Linksys Router",
+      "linksys\\.com"
+    ],
+    "html_weak": [
+      "\\bLinksys\\b"
+    ],
+    "urls": [
+      "/login",
+      "/apply.cgi",
+      "/cgi-bin/linksys"
+    ],
+    "titles": [
+      "\\bLinksys\\b"
+    ],
+    "version_pattern": "(?:Firmware\\s+)?Version[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "linksys.com"
+    ]
   },
   "ASUS": {
     "weight": 85,
-    "headers": ["ASUS"],
-    "html_strong": ["ASUSWRT", "AiCloud", "Main_Login.asp"],
-    "html_weak": ["ASUS", "asus"],
-    "urls": ["/Main_Login.asp", "/index.asp", "/cgi-bin/asus"],
-    "titles": ["ASUS"],
-    "version_pattern": "ASUSWRT\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "asus.com"]
+    "headers": [
+      "ASUS"
+    ],
+    "html_strong": [
+      "ASUSWRT",
+      "AiCloud",
+      "Main_Login\\.asp",
+      "asus\\.com"
+    ],
+    "html_weak": [
+      "\\bASUS\\b"
+    ],
+    "urls": [
+      "/Main_Login.asp",
+      "/index.asp",
+      "/cgi-bin/asus"
+    ],
+    "titles": [
+      "\\bASUS\\b"
+    ],
+    "version_pattern": "ASUSWRT[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "asus.com"
+    ]
   },
   "Cisco": {
     "weight": 85,
-    "headers": ["Cisco"],
-    "html_strong": ["IOS", "RV", "Cisco Router"],
-    "html_weak": ["Cisco", "cisco"],
-    "urls": ["/login.html", "/exec", "/cgi-bin/cisco"],
-    "titles": ["Cisco"],
-    "version_pattern": "IOS\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "cisco.com"]
+    "headers": [
+      "Server:\\s*.*\\bCisco\\b",
+      "X-Cisco-"
+    ],
+    "html_strong": [
+      "\\bCisco IOS(?:\\s+XE)?\\b",
+      "\\bCisco RV\\d{3,4}\\b",
+      "\\bCisco Router\\b",
+      "\\bCisco Systems\\b",
+      "cisco_logo"
+    ],
+    "html_weak": [
+      "\\bCisco\\b"
+    ],
+    "urls": [
+      "/login\\.html",
+      "/exec",
+      "/cgi-bin/cisco"
+    ],
+    "titles": [
+      "\\bCisco\\b"
+    ],
+    "version_pattern": "\\bIOS(?:\\s+XE)?[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "cisco.com"
+    ]
   },
   "Huawei": {
     "weight": 80,
-    "headers": ["Huawei"],
-    "html_strong": ["Home Gateway", "HiLink", "Huawei Router"],
-    "html_weak": ["Huawei", "huawei"],
-    "urls": ["/login.html", "/html/index.html", "/cgi-bin/huawei"],
-    "titles": ["Huawei"],
-    "version_pattern": "Software Version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "huawei.com"]
+    "headers": [
+      "Server:\\s*.*\\bHuawei\\b"
+    ],
+    "html_strong": [
+      "Home Gateway",
+      "HiLink",
+      "Huawei Router",
+      "huawei\\.com"
+    ],
+    "html_weak": [
+      "\\bHuawei\\b"
+    ],
+    "urls": [
+      "/login.html",
+      "/html/index.html",
+      "/cgi-bin/huawei"
+    ],
+    "titles": [
+      "\\bHuawei\\b"
+    ],
+    "version_pattern": "(?:Software|Firmware) Version[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "huawei.com"
+    ]
   },
   "Tenda": {
     "weight": 80,
-    "headers": ["Tenda"],
-    "html_strong": ["tendawifi", "goform", "Tenda Router"],
-    "html_weak": ["Tenda", "tenda"],
-    "urls": ["/login.html", "/goform", "/cgi-bin/tenda"],
-    "titles": ["Tenda"],
-    "version_pattern": "Version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Server:\\s*.*\\bTenda\\b"
+    ],
+    "html_strong": [
+      "tendawifi",
+      "Tenda Router",
+      "tenda\\.com",
+      "tenda\\.com\\.cn"
+    ],
+    "html_weak": [
+      "\\bTenda\\b"
+    ],
+    "urls": [
+      "/goform",
+      "/login\\.html",
+      "/cgi-bin/tenda"
+    ],
+    "titles": [
+      "\\bTenda\\b"
+    ],
+    "version_pattern": "(?:Firmware\\s+)?Version[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "MikroTik": {
     "weight": 90,
-    "headers": ["MikroTik", "RouterOS"],
-    "html_strong": ["RouterOS", "winbox", "webfig"],
-    "html_weak": ["mikrotik", "MikroTik"],
-    "urls": ["/winbox", "/webfig", "/cgi-bin/mikrotik"],
-    "titles": ["RouterOS", "MikroTik"],
-    "version_pattern": "RouterOS\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "mikrotik.com"]
+    "headers": [
+      "Server:\\s*.*\\bMikroTik\\b",
+      "RouterOS"
+    ],
+    "html_strong": [
+      "RouterOS",
+      "winbox",
+      "webfig",
+      "mikrotik\\.com"
+    ],
+    "html_weak": [
+      "\\bMikroTik\\b"
+    ],
+    "urls": [
+      "/winbox",
+      "/webfig",
+      "/cgi-bin/mikrotik"
+    ],
+    "titles": [
+      "RouterOS",
+      "MikroTik"
+    ],
+    "version_pattern": "RouterOS\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "mikrotik.com"
+    ]
   },
   "Ubiquiti-Router": {
     "weight": 85,
-    "headers": ["UniFi", "UBNT"],
-    "html_strong": ["EdgeMAX", "ubnt", "UniFi Controller"],
-    "html_weak": ["UniFi", "Ubiquiti"],
-    "urls": ["/login", "/manage", "/cgi-bin/ubnt"],
-    "titles": ["UniFi", "Ubiquiti"],
-    "version_pattern": "UniFi\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "ui.com"]
+    "headers": [
+      "UniFi",
+      "UBNT"
+    ],
+    "html_strong": [
+      "EdgeMAX",
+      "UniFi Controller",
+      "\\bUBNT\\b",
+      "\\bubnt\\b",
+      "ui\\.com"
+    ],
+    "html_weak": [
+      "\\bUniFi\\b",
+      "\\bUbiquiti\\b"
+    ],
+    "urls": [
+      "/login",
+      "/manage",
+      "/cgi-bin/ubnt"
+    ],
+    "titles": [
+      "UniFi",
+      "Ubiquiti"
+    ],
+    "version_pattern": "(?:UniFi|EdgeMAX|AirOS)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "ui.com"
+    ]
   },
   "Zyxel": {
     "weight": 80,
-    "headers": ["ZyXEL"],
-    "html_strong": ["ZyWALL", "USG", "ZyXEL Router"],
-    "html_weak": ["ZyXEL", "zyxel"],
-    "urls": ["/cgi-bin", "/weblogin.html", "/cgi-bin/zyxel"],
-    "titles": ["ZyXEL"],
-    "version_pattern": "Firmware Version\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "zyxel.com"]
+    "headers": [
+      "ZyXEL"
+    ],
+    "html_strong": [
+      "ZyWALL",
+      "ZyXEL USG",
+      "ZyXEL Router",
+      "zyxel\\.com"
+    ],
+    "html_weak": [
+      "\\bZyXEL\\b"
+    ],
+    "urls": [
+      "/cgi-bin",
+      "/weblogin.html",
+      "/cgi-bin/zyxel"
+    ],
+    "titles": [
+      "\\bZyXEL\\b"
+    ],
+    "version_pattern": "Firmware Version[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "zyxel.com"
+    ]
   },
   "Motorola": {
     "weight": 80,
-    "headers": ["Motorola"],
-    "html_strong": ["SB", "MG", "Motorola Router"],
-    "html_weak": ["Motorola", "motorola"],
-    "urls": ["/cmn/", "/adv.asp", "/cgi-bin/motorola"],
-    "titles": ["Motorola"],
-    "version_pattern": "Firmware\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "motorola.com"]
+    "headers": [
+      "Server:\\s*.*\\bMotorola\\b"
+    ],
+    "html_strong": [
+      "\\b(?:SB|MG)\\d{3,4}\\b",
+      "Motorola Router",
+      "SURFboard",
+      "motorola\\.com"
+    ],
+    "html_weak": [
+      "\\bMotorola\\b"
+    ],
+    "urls": [
+      "/cmn/",
+      "/adv.asp",
+      "/cgi-bin/motorola"
+    ],
+    "titles": [
+      "\\bMotorola\\b"
+    ],
+    "version_pattern": "Firmware[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "motorola.com"
+    ]
   },
   "Buffalo": {
     "weight": 80,
-    "headers": ["Buffalo"],
-    "html_strong": ["AirStation", "Buffalo Router"],
-    "html_weak": ["Buffalo", "buffalo"],
-    "urls": ["/login.cgi", "/setting/", "/cgi-bin/buffalo"],
-    "titles": ["Buffalo"],
-    "version_pattern": "AirStation Ver.([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "buffalo.com"]
+    "headers": [
+      "Buffalo"
+    ],
+    "html_strong": [
+      "AirStation",
+      "Buffalo Router",
+      "buffalo\\.com",
+      "buffalo\\.jp"
+    ],
+    "html_weak": [
+      "\\bBuffalo\\b"
+    ],
+    "urls": [
+      "/login.cgi",
+      "/setting/",
+      "/cgi-bin/buffalo"
+    ],
+    "titles": [
+      "\\bBuffalo\\b"
+    ],
+    "version_pattern": "AirStation\\s+Ver\\.?\\s*([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "buffalo.com"
+    ]
   },
   "Belkin": {
     "weight": 75,
-    "headers": ["Belkin"],
-    "html_strong": ["Belkin Router", "status.htm"],
-    "html_weak": ["Belkin", "belkin"],
-    "urls": ["/login.htm", "/status.htm", "/cgi-bin/belkin"],
-    "titles": ["Belkin"],
-    "version_pattern": "Firmware\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "belkin.com"]
+    "headers": [
+      "Belkin"
+    ],
+    "html_strong": [
+      "Belkin Router",
+      "belkin\\.com"
+    ],
+    "html_weak": [
+      "\\bBelkin\\b"
+    ],
+    "urls": [
+      "/login.htm",
+      "/status.htm",
+      "/cgi-bin/belkin"
+    ],
+    "titles": [
+      "\\bBelkin\\b"
+    ],
+    "version_pattern": "Firmware[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "belkin.com"
+    ]
   },
   "Synology": {
     "weight": 85,
-    "headers": ["Synology", "DSM"],
-    "html_strong": ["DiskStation", "DSM", "Synology Router"],
-    "html_weak": ["Synology", "synology"],
-    "urls": ["/webman/", "/login.html", "/cgi-bin/synology"],
-    "titles": ["DiskStation", "Synology"],
-    "version_pattern": "DSM\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "synology.com"]
+    "headers": [
+      "Server:\\s*.*\\bSynology\\b",
+      "X-Synology-"
+    ],
+    "html_strong": [
+      "DiskStation",
+      "\\bDSM\\b",
+      "Synology Router",
+      "synology\\.com"
+    ],
+    "html_weak": [
+      "\\bSynology\\b"
+    ],
+    "urls": [
+      "/webman/",
+      "/login.html",
+      "/cgi-bin/synology"
+    ],
+    "titles": [
+      "\\bDiskStation\\b",
+      "\\bSynology\\b"
+    ],
+    "version_pattern": "(?:DSM|SRM)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "synology.com"
+    ]
+  },
+  "DrayTek": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bDrayTek\\b",
+      "\\bDrayTek\\b"
+    ],
+    "html_strong": [
+      "Vigor",
+      "draytek\\.com",
+      "DrayTek Router",
+      "vigor\\.draytek"
+    ],
+    "html_weak": [
+      "\\bDrayTek\\b"
+    ],
+    "urls": [
+      "/cgi-bin/v2x00\\.cgi",
+      "/cgi-bin/draytek",
+      "/login\\.html"
+    ],
+    "titles": [
+      "\\bDrayTek\\b",
+      "\\bVigor\\b"
+    ],
+    "scripts": [
+      "draytek",
+      "vigor"
+    ],
+    "version_pattern": "(?:Firmware|Model|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Edimax": {
+    "weight": 80,
+    "headers": [
+      "Server:\\s*.*\\bEdimax\\b"
+    ],
+    "html_strong": [
+      "Edimax Router",
+      "edimax\\.com",
+      "edimax\\.com\\.tw"
+    ],
+    "html_weak": [
+      "\\bEdimax\\b"
+    ],
+    "urls": [
+      "/cgi-bin/edimax",
+      "/edimax"
+    ],
+    "titles": [
+      "\\bEdimax\\b"
+    ],
+    "scripts": [
+      "edimax"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Netis": {
+    "weight": 80,
+    "headers": [
+      "Server:\\s*.*\\bNetis\\b"
+    ],
+    "html_strong": [
+      "netis\\.com",
+      "netis-systems",
+      "Netis Router",
+      "WF2419"
+    ],
+    "html_weak": [
+      "\\bNetis\\b"
+    ],
+    "urls": [
+      "/cgi-bin/netis",
+      "/netis"
+    ],
+    "titles": [
+      "\\bNetis\\b"
+    ],
+    "scripts": [
+      "netis"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Totolink": {
+    "weight": 80,
+    "headers": [
+      "Server:\\s*.*\\bTotolink\\b"
+    ],
+    "html_strong": [
+      "totolink\\.net",
+      "totolink\\.com",
+      "cstecgi\\.cgi",
+      "TOTOLINK Router"
+    ],
+    "html_weak": [
+      "\\bTOTOLINK\\b"
+    ],
+    "urls": [
+      "/cgi-bin/cstecgi\\.cgi",
+      "/cgi-bin/totolink"
+    ],
+    "titles": [
+      "\\bTOTOLINK\\b"
+    ],
+    "scripts": [
+      "totolink",
+      "cstecgi"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Xiaomi": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bMiWiFi\\b",
+      "\\bMiWiFi\\b"
+    ],
+    "html_strong": [
+      "MiWiFi",
+      "miwifi\\.com",
+      "Xiaomi Router",
+      "miwifi"
+    ],
+    "html_weak": [
+      "\\bXiaomi\\b"
+    ],
+    "urls": [
+      "/cgi-bin/luci",
+      "/miwifi",
+      "/cgi-bin/xiaomi"
+    ],
+    "titles": [
+      "\\bMiWiFi\\b",
+      "\\bXiaomi\\b"
+    ],
+    "scripts": [
+      "miwifi"
+    ],
+    "version_pattern": "(?:MiWiFi|Xiaomi)[^0-9]{0,20}v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Arris": {
+    "weight": 80,
+    "headers": [
+      "Server:\\s*.*\\bARRIS\\b"
+    ],
+    "html_strong": [
+      "ARRIS",
+      "arris\\.com",
+      "SURFboard",
+      "SBG\\d{3,4}"
+    ],
+    "html_weak": [
+      "\\bARRIS\\b"
+    ],
+    "urls": [
+      "/cgi-bin/arris",
+      "/arris",
+      "/common"
+    ],
+    "titles": [
+      "\\bARRIS\\b",
+      "\\bSURFboard\\b"
+    ],
+    "scripts": [
+      "arris",
+      "surfboard"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
+  },
+  "Actiontec": {
+    "weight": 80,
+    "headers": [
+      "Server:\\s*.*\\bActiontec\\b"
+    ],
+    "html_strong": [
+      "Actiontec Router",
+      "actiontec\\.com",
+      "MI424WR"
+    ],
+    "html_weak": [
+      "\\bActiontec\\b"
+    ],
+    "urls": [
+      "/cgi-bin/actiontec",
+      "/actiontec"
+    ],
+    "titles": [
+      "\\bActiontec\\b"
+    ],
+    "scripts": [
+      "actiontec"
+    ],
+    "version_pattern": "(?:Firmware|Version)[:\\s]+v?([0-9]+(?:\\.[0-9]+)+)"
   }
 }

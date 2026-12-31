@@ -1,152 +1,729 @@
 {
   "Axis": {
     "weight": 90,
-    "headers": ["Axis", "App-webs"],
-    "html_strong": ["axis-cgi", "/view/view.shtml", "AXIS Communications"],
-    "html_weak": ["AXIS", "axis"],
-    "urls": ["/axis-cgi/", "/view/view.shtml", "/cgi-bin/axis"],
-    "titles": ["AXIS"],
-    "version_pattern": "(?:App-webs|AXIS|AMC)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Axis",
+      "App-webs"
+    ],
+    "html_strong": [
+      "axis-cgi",
+      "/view/view.shtml",
+      "AXIS Communications"
+    ],
+    "html_weak": [
+      "AXIS",
+      "axis"
+    ],
+    "urls": [
+      "/axis-cgi/",
+      "/view/view.shtml",
+      "/cgi-bin/axis"
+    ],
+    "titles": [
+      "AXIS"
+    ],
+    "version_pattern": "(?:App-webs|AXIS|AMC)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Hikvision": {
     "weight": 90,
-    "headers": ["Hikvision", "App-webs"],
-    "html_strong": ["webVideoCtrl.js", "iVMS", "Hikvision Web"],
-    "html_weak": ["hikvision", "Hikvision", "Web Video"],
-    "urls": ["/doc/page/login.asp", "/webVideoCtrl.js", "/cgi-bin/hikvision"],
-    "titles": ["Hikvision", "iVMS"],
-    "version_pattern": "(?:HIKVISION|Hikvision)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Hikvision",
+      "App-webs"
+    ],
+    "html_strong": [
+      "webVideoCtrl.js",
+      "iVMS",
+      "Hikvision Web"
+    ],
+    "html_weak": [
+      "hikvision",
+      "Hikvision",
+      "Web Video"
+    ],
+    "urls": [
+      "/doc/page/login.asp",
+      "/webVideoCtrl.js",
+      "/cgi-bin/hikvision"
+    ],
+    "titles": [
+      "Hikvision",
+      "iVMS"
+    ],
+    "version_pattern": "(?:HIKVISION|Hikvision)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Dahua": {
     "weight": 90,
-    "headers": ["Dahua", "DHL-WEB"],
-    "html_strong": ["webCom.js", "WEBACTIVEX", "dahuasecurity"],
-    "html_weak": ["Dahua", "dahua"],
-    "urls": ["/webCom.js", "/cgi-bin/dahua", "/cgi-bin/magicBox"],
-    "titles": ["Dahua"],
-    "version_pattern": "(?:DHSD|Dahua)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Dahua",
+      "DHL-WEB"
+    ],
+    "html_strong": [
+      "webCom.js",
+      "WEBACTIVEX",
+      "dahuasecurity"
+    ],
+    "html_weak": [
+      "Dahua",
+      "dahua"
+    ],
+    "urls": [
+      "/webCom.js",
+      "/cgi-bin/dahua",
+      "/cgi-bin/magicBox"
+    ],
+    "titles": [
+      "Dahua"
+    ],
+    "version_pattern": "(?:DHSD|Dahua)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Ubiquiti": {
     "weight": 85,
-    "headers": ["AirVision", "UniFi", "Ubiquiti"],
-    "html_strong": ["unifi-video", "ui.com/unifi", "ubnt-airvision"],
-    "html_weak": ["Ubiquiti", "UniFi", "ubnt"],
-    "urls": ["/unifi", "/login", "/manage", "/api/"],
-    "titles": ["UniFi", "Ubiquiti"],
-    "version_pattern": "(?:AirVision|Ubiquiti|UniFi)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "AirVision",
+      "UniFi",
+      "Ubiquiti"
+    ],
+    "html_strong": [
+      "unifi-video",
+      "ui.com/unifi",
+      "ubnt-airvision"
+    ],
+    "html_weak": [
+      "Ubiquiti",
+      "UniFi",
+      "ubnt"
+    ],
+    "urls": [
+      "/unifi",
+      "/login",
+      "/manage",
+      "/api/"
+    ],
+    "titles": [
+      "UniFi",
+      "Ubiquiti"
+    ],
+    "version_pattern": "(?:AirVision|Ubiquiti|UniFi)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Vivotek": {
     "weight": 95,
-    "headers": ["Vivotek"],
-    "html_strong": ["liveView.shtml", "cameraView.shtml", "vivotek.com"],
-    "html_weak": ["Vivotek", "vivotek"],
-    "urls": ["/liveView.shtml", "/cameraView.shtml", "/cgi-bin/vivotek"],
-    "titles": ["Vivotek"],
-    "version_pattern": "Vivotek\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Vivotek"
+    ],
+    "html_strong": [
+      "liveView.shtml",
+      "cameraView.shtml",
+      "vivotek.com"
+    ],
+    "html_weak": [
+      "Vivotek",
+      "vivotek"
+    ],
+    "urls": [
+      "/liveView.shtml",
+      "/cameraView.shtml",
+      "/cgi-bin/vivotek"
+    ],
+    "titles": [
+      "Vivotek"
+    ],
+    "version_pattern": "Vivotek\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Bosch": {
     "weight": 90,
-    "headers": ["Bosch"],
-    "html_strong": ["VideoJet", "bosch-security", "bip-"],
-    "html_weak": ["Bosch", "bosch"],
-    "urls": ["/videojet", "/bosch", "/cgi-bin/bosch"],
-    "titles": ["Bosch", "VideoJet"],
-    "version_pattern": "Bosch\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "bosch-home"]
+    "headers": [
+      "Bosch"
+    ],
+    "html_strong": [
+      "VideoJet",
+      "bosch-security",
+      "bip-"
+    ],
+    "html_weak": [
+      "Bosch",
+      "bosch"
+    ],
+    "urls": [
+      "/videojet",
+      "/bosch",
+      "/cgi-bin/bosch"
+    ],
+    "titles": [
+      "Bosch",
+      "VideoJet"
+    ],
+    "version_pattern": "Bosch\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "bosch-home"
+    ]
   },
   "Samsung": {
     "weight": 85,
-    "headers": ["Samsung", "Samsung-DVR"],
-    "html_strong": ["samsung-techwin", "SNS-", "webviewer"],
-    "html_weak": ["Samsung", "samsung"],
-    "urls": ["/webviewer", "/cgi-bin/samsung"],
-    "titles": ["Samsung"],
-    "version_pattern": "(?:Samsung|SNS|Samsung-DVR)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "samsung.com"]
+    "headers": [
+      "Samsung",
+      "Samsung-DVR"
+    ],
+    "html_strong": [
+      "samsung-techwin",
+      "SNS-",
+      "webviewer"
+    ],
+    "html_weak": [
+      "Samsung",
+      "samsung"
+    ],
+    "urls": [
+      "/webviewer",
+      "/cgi-bin/samsung"
+    ],
+    "titles": [
+      "Samsung"
+    ],
+    "version_pattern": "(?:Samsung(?:\\s+(?:Techwin|DVR))?|SNS-[A-Z0-9]+)\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "samsung.com"
+    ]
   },
   "Sony": {
     "weight": 90,
-    "headers": ["Sony"],
-    "html_strong": ["SNC-", "Network Camera", "sony-camera"],
-    "html_weak": ["Sony", "sony"],
-    "urls": ["/cgi-bin/sony", "/view/view.shtml"],
-    "titles": ["Sony", "Network Camera"],
-    "version_pattern": "SNC-([A-Z0-9]+)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "sony.com"]
+    "headers": [
+      "Sony"
+    ],
+    "html_strong": [
+      "SNC-",
+      "Network Camera",
+      "sony-camera"
+    ],
+    "html_weak": [
+      "Sony",
+      "sony"
+    ],
+    "urls": [
+      "/cgi-bin/sony",
+      "/view/view.shtml"
+    ],
+    "titles": [
+      "Sony",
+      "Network Camera"
+    ],
+    "version_pattern": "SNC-[A-Z0-9]+\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "sony.com"
+    ]
   },
   "Panasonic": {
     "weight": 85,
-    "headers": ["Panasonic"],
-    "html_strong": ["BB-", "Network Camera", "panasonic-camera"],
-    "html_weak": ["Panasonic", "panasonic"],
-    "urls": ["/cgi-bin/panasonic", "/view/view.shtml"],
-    "titles": ["Panasonic", "Network Camera"],
-    "version_pattern": "Panasonic\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "panasonic.com"]
+    "headers": [
+      "Panasonic"
+    ],
+    "html_strong": [
+      "BB-",
+      "Network Camera",
+      "panasonic-camera"
+    ],
+    "html_weak": [
+      "Panasonic",
+      "panasonic"
+    ],
+    "urls": [
+      "/cgi-bin/panasonic",
+      "/view/view.shtml"
+    ],
+    "titles": [
+      "Panasonic",
+      "Network Camera"
+    ],
+    "version_pattern": "Panasonic\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "panasonic.com"
+    ]
   },
   "Grandstream": {
     "weight": 85,
-    "headers": ["Grandstream"],
-    "html_strong": ["Grandstream Camera", "Network Camera"],
-    "html_weak": ["Grandstream", "grandstream"],
-    "urls": ["/cgi-bin/grandstream"],
-    "titles": ["Grandstream"],
-    "version_pattern": "Grandstream\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Grandstream"
+    ],
+    "html_strong": [
+      "Grandstream Camera",
+      "Network Camera"
+    ],
+    "html_weak": [
+      "Grandstream",
+      "grandstream"
+    ],
+    "urls": [
+      "/cgi-bin/grandstream"
+    ],
+    "titles": [
+      "Grandstream"
+    ],
+    "version_pattern": "Grandstream\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Avigilon": {
     "weight": 90,
-    "headers": ["Avigilon"],
-    "html_strong": ["Control Center", "avigilon.com"],
-    "html_weak": ["Avigilon", "avigilon"],
-    "urls": ["/control", "/cgi-bin/avigilon"],
-    "titles": ["Avigilon", "Control Center"],
-    "version_pattern": "Avigilon\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Avigilon"
+    ],
+    "html_strong": [
+      "Control Center",
+      "avigilon.com"
+    ],
+    "html_weak": [
+      "Avigilon",
+      "avigilon"
+    ],
+    "urls": [
+      "/control",
+      "/cgi-bin/avigilon"
+    ],
+    "titles": [
+      "Avigilon",
+      "Control Center"
+    ],
+    "version_pattern": "Avigilon\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Arecont": {
     "weight": 85,
-    "headers": ["Arecont"],
-    "html_strong": ["Arecont Vision", "arcont"],
-    "html_weak": ["Arecont", "arecont"],
-    "urls": ["/vision", "/cgi-bin/arecont"],
-    "titles": ["Arecont"],
-    "version_pattern": "Arecont\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Arecont"
+    ],
+    "html_strong": [
+      "Arecont Vision",
+      "arcont"
+    ],
+    "html_weak": [
+      "Arecont",
+      "arecont"
+    ],
+    "urls": [
+      "/vision",
+      "/cgi-bin/arecont"
+    ],
+    "titles": [
+      "Arecont"
+    ],
+    "version_pattern": "Arecont(?:\\s+Vision)?\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Basler": {
     "weight": 85,
-    "headers": ["Basler"],
-    "html_strong": ["acA", "Basler Camera", "pylon"],
-    "html_weak": ["Basler", "basler"],
-    "urls": ["/basler", "/cgi-bin/basler"],
-    "titles": ["Basler"],
-    "version_pattern": "Basler\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "Basler"
+    ],
+    "html_strong": [
+      "acA",
+      "Basler Camera",
+      "pylon"
+    ],
+    "html_weak": [
+      "Basler",
+      "basler"
+    ],
+    "urls": [
+      "/basler",
+      "/cgi-bin/basler"
+    ],
+    "titles": [
+      "Basler"
+    ],
+    "version_pattern": "Basler\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
   },
   "Canon": {
     "weight": 90,
-    "headers": ["Canon"],
-    "html_strong": ["VB-", "Network Camera", "Canon Camera", "/cgi-bin/image.cgi"],
-    "html_weak": ["Canon", "canon"],
-    "urls": ["/vb/", "/cgi-bin/canon", "/view/"],
-    "titles": ["Canon", "Network Camera"],
-    "version_pattern": "VB-([A-Z0-9]+)\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template", "canon.com", "canonical"]
+    "headers": [
+      "Canon"
+    ],
+    "html_strong": [
+      "VB-",
+      "Network Camera",
+      "Canon Camera",
+      "/cgi-bin/image.cgi"
+    ],
+    "html_weak": [
+      "Canon",
+      "canon"
+    ],
+    "urls": [
+      "/vb/",
+      "/cgi-bin/canon",
+      "/view/"
+    ],
+    "titles": [
+      "Canon",
+      "Network Camera"
+    ],
+    "version_pattern": "VB-[A-Z0-9]+\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template",
+      "canon.com",
+      "canonical"
+    ]
   },
   "FLIR": {
     "weight": 85,
-    "headers": ["FLIR"],
-    "html_strong": ["Thermal Camera", "FLIR Systems", "thermal"],
-    "html_weak": ["FLIR", "flir"],
-    "urls": ["/thermal", "/cgi-bin/flir"],
-    "titles": ["FLIR", "Thermal Camera"],
-    "version_pattern": "FLIR\\s+([0-9.]+)",
-    "exclude": ["canonical", "wordpress", "theme", "template"]
+    "headers": [
+      "FLIR"
+    ],
+    "html_strong": [
+      "Thermal Camera",
+      "FLIR Systems",
+      "thermal"
+    ],
+    "html_weak": [
+      "FLIR",
+      "flir"
+    ],
+    "urls": [
+      "/thermal",
+      "/cgi-bin/flir"
+    ],
+    "titles": [
+      "FLIR",
+      "Thermal Camera"
+    ],
+    "version_pattern": "FLIR\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "exclude": [
+      "canonical",
+      "wordpress",
+      "theme",
+      "template"
+    ]
+  },
+  "Reolink": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bReolink\\b",
+      "X-Reolink"
+    ],
+    "html_strong": [
+      "reolink_cgi",
+      "Baichuan",
+      "/cgi-bin/api\\.cgi",
+      "reolink\\.com"
+    ],
+    "html_weak": [
+      "\\breolink\\b"
+    ],
+    "urls": [
+      "/cgi-bin/api\\.cgi",
+      "/reolink",
+      "/api\\.cgi"
+    ],
+    "titles": [
+      "\\bReolink\\b"
+    ],
+    "scripts": [
+      "reolink",
+      "baichuan"
+    ],
+    "version_pattern": "Reolink\\s+(?:App|Firmware|Version)?\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Amcrest": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bAmcrest\\b"
+    ],
+    "html_strong": [
+      "Amcrest Web View",
+      "amcrest\\.com",
+      "webplugin\\.exe",
+      "/cgi-bin/magicBox\\.cgi"
+    ],
+    "html_weak": [
+      "\\bamcrest\\b"
+    ],
+    "urls": [
+      "/cgi-bin/magicBox\\.cgi",
+      "/cgi-bin/Amcrest",
+      "/webplugin\\.exe"
+    ],
+    "titles": [
+      "\\bAmcrest\\b"
+    ],
+    "scripts": [
+      "amcrest",
+      "webplugin"
+    ],
+    "version_pattern": "Amcrest\\s+(?:IP Camera\\s+)?(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Foscam": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bFoscam\\b"
+    ],
+    "html_strong": [
+      "CGIProxy\\.fcgi",
+      "Foscam IP Camera",
+      "foscam\\.com",
+      "Foscam\\.js"
+    ],
+    "html_weak": [
+      "\\bfoscam\\b"
+    ],
+    "urls": [
+      "/cgi-bin/CGIProxy\\.fcgi",
+      "/cgi-bin/CGIProxy\\.cgi",
+      "/cgi-bin/foscam"
+    ],
+    "titles": [
+      "\\bFoscam\\b"
+    ],
+    "scripts": [
+      "foscam",
+      "cgiproxy"
+    ],
+    "version_pattern": "Foscam\\s+(?:IP Camera\\s+)?(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Uniview": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bUniview\\b"
+    ],
+    "html_strong": [
+      "uniview\\.com",
+      "\\bUNV\\b",
+      "/cgi-bin/uniview",
+      "UNV\\.js"
+    ],
+    "html_weak": [
+      "\\buniview\\b",
+      "\\bUNV\\b"
+    ],
+    "urls": [
+      "/cgi-bin/uniview",
+      "/unv",
+      "/cgi-bin/unv"
+    ],
+    "titles": [
+      "\\bUniview\\b",
+      "\\bUNV\\b"
+    ],
+    "scripts": [
+      "uniview",
+      "unv"
+    ],
+    "version_pattern": "(?:Uniview|UNV)\\s+(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Mobotix": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bMobotix\\b"
+    ],
+    "html_strong": [
+      "MxPEG",
+      "mobotix\\.com",
+      "Mobotix Control",
+      "mxpeg"
+    ],
+    "html_weak": [
+      "\\bmobotix\\b"
+    ],
+    "urls": [
+      "/mxpeg",
+      "/cgi-bin/mobotix",
+      "/control"
+    ],
+    "titles": [
+      "\\bMobotix\\b"
+    ],
+    "scripts": [
+      "mobotix",
+      "mxpeg"
+    ],
+    "version_pattern": "Mobotix\\s+(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Pelco": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bPelco\\b"
+    ],
+    "html_strong": [
+      "Pelco Sarix",
+      "pelco\\.com",
+      "Endura",
+      "/Sarix"
+    ],
+    "html_weak": [
+      "\\bpelco\\b"
+    ],
+    "urls": [
+      "/Sarix",
+      "/cgi-bin/pelco",
+      "/pelco"
+    ],
+    "titles": [
+      "\\bPelco\\b",
+      "\\bSarix\\b"
+    ],
+    "scripts": [
+      "pelco",
+      "sarix"
+    ],
+    "version_pattern": "Pelco\\s+(?:Sarix\\s+)?(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "GeoVision": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bGeoVision\\b"
+    ],
+    "html_strong": [
+      "GeoVision",
+      "geovision\\.com",
+      "/GVWeb",
+      "gv-system"
+    ],
+    "html_weak": [
+      "\\bgeovision\\b"
+    ],
+    "urls": [
+      "/GVWeb",
+      "/geovision",
+      "/cgi-bin/geovision"
+    ],
+    "titles": [
+      "\\bGeoVision\\b"
+    ],
+    "scripts": [
+      "geovision",
+      "\\bgv-"
+    ],
+    "version_pattern": "GeoVision\\s+(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Hanwha": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\b(?:Hanwha|Wisenet)\\b"
+    ],
+    "html_strong": [
+      "\\bWisenet\\b",
+      "hanwha-security",
+      "Samsung Techwin",
+      "Wisenet Viewer"
+    ],
+    "html_weak": [
+      "\\bHanwha\\b",
+      "\\bWisenet\\b"
+    ],
+    "urls": [
+      "/wisenet",
+      "/hanwha",
+      "/cgi-bin/hanwha"
+    ],
+    "titles": [
+      "\\bWisenet\\b",
+      "\\bHanwha\\b"
+    ],
+    "scripts": [
+      "wisenet",
+      "hanwha"
+    ],
+    "version_pattern": "(?:Hanwha|Wisenet)\\s+(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
+  },
+  "Ezviz": {
+    "weight": 85,
+    "headers": [
+      "Server:\\s*.*\\bEZVIZ\\b"
+    ],
+    "html_strong": [
+      "ezviz\\.com",
+      "ezvizlife",
+      "hik-connect",
+      "EZVIZ Cloud"
+    ],
+    "html_weak": [
+      "\\bezviz\\b"
+    ],
+    "urls": [
+      "/ezviz",
+      "/cgi-bin/ezviz"
+    ],
+    "titles": [
+      "\\bEZVIZ\\b"
+    ],
+    "scripts": [
+      "ezviz"
+    ],
+    "version_pattern": "EZVIZ\\s+(?:v|Version\\s*)?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": []
   }
 }

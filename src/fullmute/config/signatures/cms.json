@@ -1,6 +1,11 @@
 {
   "WordPress": {
-    "headers": ["X-Powered-By:.*WordPress", "X-WP-Nonce", "X-WP-Total", "X-WP-TotalPages"],
+    "headers": [
+      "X-Powered-By:.*WordPress",
+      "X-WP-Nonce",
+      "X-WP-Total",
+      "X-WP-TotalPages"
+    ],
     "html": [
       "<meta name=\"generator\" content=\"WordPress ([0-9.]+)\">|<meta name=\"generator\" content=\"WordPress",
       "wp-content/themes/",
@@ -11,13 +16,34 @@
       "/wp-login.php",
       "id=\"wp-admin-bar\""
     ],
-    "urls": ["/wp-admin/", "/wp-login.php", "/wp-content/", "/wp-includes/"],
-    "cookies": ["wordpress_logged_in_", "wp-settings-", "wordpress_test_cookie"],
-    "version_pattern": "WordPress ([0-9.]+)",
-    "must_have": ["wp-content"]
+    "urls": [
+      "/wp-admin/",
+      "/wp-login.php",
+      "/wp-content/",
+      "/wp-includes/"
+    ],
+    "cookies": [
+      "wordpress_logged_in_",
+      "wp-settings-",
+      "wordpress_test_cookie"
+    ],
+    "version_pattern": "(?:WordPress(?:\\s+(?:v|Version\\s*))?|wp-(?:includes|content)/[^\"\\'\\s<>]*?\\?ver=)v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "wp-content",
+      "wp-includes",
+      "wp-login\\.php",
+      "wp-admin/",
+      "wp-json",
+      "X-WP-",
+      "X-Powered-By:.*WordPress",
+      "content=[\"\\'][^\"\\']*WordPress"
+    ]
   },
   "Joomla": {
-    "headers": ["X-Powered-By:.*Joomla/([0-9.]+)|X-Powered-By:.*Joomla", "X-Content-Encoded-By: Joomla"],
+    "headers": [
+      "X-Powered-By:.*Joomla/([0-9.]+)|X-Powered-By:.*Joomla",
+      "X-Content-Encoded-By: Joomla"
+    ],
     "html": [
       "<meta name=\"generator\" content=\"Joomla! ([0-9.]+)\"|<meta name=\"generator\" content=\"Joomla",
       "/media/jui/js/",
@@ -25,13 +51,27 @@
       "/templates/",
       "com_content"
     ],
-    "urls": ["/administrator/", "/index.php?option=","/language/en-GB/en-GB.xml/"],
-    "cookies": ["joomla_[a-z0-9_]+", "sessioncookie"],
-    "version_pattern": "(?:Joomla!|Joomla) ([0-9.]+)",
-    "must_not_have": ["wp-content", "wordpress"]
+    "urls": [
+      "/administrator/",
+      "/index.php?option=",
+      "/language/en-GB/en-GB.xml/"
+    ],
+    "cookies": [
+      "joomla_[a-z0-9_]+",
+      "sessioncookie"
+    ],
+    "version_pattern": "(?:Joomla!?|Joomla)\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": [
+      "wp-content",
+      "wordpress"
+    ]
   },
   "Drupal": {
-    "headers": ["X-Generator: Drupal ([0-9.]+)|X-Generator: Drupal", "X-Drupal-Cache", "X-Drupal-Dynamic-Cache"],
+    "headers": [
+      "X-Generator: Drupal ([0-9.]+)|X-Generator: Drupal",
+      "X-Drupal-Cache",
+      "X-Drupal-Dynamic-Cache"
+    ],
     "html": [
       "<meta name=\"Generator\" content=\"Drupal ([0-9.]+)\"|<meta name=\"Generator\" content=\"Drupal",
       "drupal.js",
@@ -39,13 +79,28 @@
       "id=\"block-system-main\"",
       "class=\"region region-"
     ],
-    "urls": ["/user/login", "/admin/", "/sites/"],
-    "cookies": ["SESS[a-z0-9]+", "has_js", "Drupal.visitor"],
-    "version_pattern": "Drupal ([0-9.]+)",
-    "must_not_have": ["wp-content", "joomla"]
+    "urls": [
+      "/user/login",
+      "/admin/",
+      "/sites/"
+    ],
+    "cookies": [
+      "SESS[a-z0-9]+",
+      "has_js",
+      "Drupal.visitor"
+    ],
+    "version_pattern": "Drupal\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_not_have": [
+      "wp-content",
+      "joomla"
+    ]
   },
   "Magento": {
-    "headers": ["X-Powered-By:.*Magento/([0-9.]+)|X-Powered-By:.*Magento", "X-Magento-", "X-Content-Encoded-By: Magento"],
+    "headers": [
+      "X-Powered-By:.*Magento/([0-9.]+)|X-Powered-By:.*Magento",
+      "X-Magento-",
+      "X-Content-Encoded-By: Magento"
+    ],
     "html": [
       "<meta name=\"keywords\" content=\"Magento ([0-9.]+)\"|<meta name=\"keywords\" content=\"Magento",
       "/skin/frontend/",
@@ -55,13 +110,32 @@
       "var Mage=",
       "<!-- /var/www/magento"
     ],
-    "urls": ["/admin/", "/checkout/", "/customer/", "/catalog/"],
-    "cookies": ["frontend", "adminhtml", "PHPSESSID", "store", "private_content_version"],
-    "version_pattern": "Magento ([0-9.]+)",
-    "must_have": ["mage", "Magento"]
+    "urls": [
+      "/admin/",
+      "/checkout/",
+      "/customer/",
+      "/catalog/"
+    ],
+    "cookies": [
+      "frontend",
+      "adminhtml",
+      "PHPSESSID",
+      "store",
+      "private_content_version"
+    ],
+    "version_pattern": "Magento(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "mage",
+      "Magento"
+    ]
   },
   "Shopify": {
-    "headers": ["X-ShopId", "X-Shopify-Shop", "X-Shopify-Stage", "X-Shopify-"],
+    "headers": [
+      "X-ShopId",
+      "X-Shopify-Shop",
+      "X-Shopify-Stage",
+      "X-Shopify-"
+    ],
     "html": [
       "shopify\\.com",
       "Shopify\\.Analytics",
@@ -70,13 +144,29 @@
       "\"shop\":\"[a-z0-9-]+\\.myshopify\\.com\"",
       "class=\"shopify"
     ],
-    "urls": ["/cart", "/collections/", "/products/", "/pages/", "/blogs/"],
-    "cookies": ["_shopify_[a-z_]+", "cart_", "_shopify_fs", "_shopify_s"],
+    "urls": [
+      "/cart",
+      "/collections/",
+      "/products/",
+      "/pages/",
+      "/blogs/"
+    ],
+    "cookies": [
+      "_shopify_[a-z_]+",
+      "cart_",
+      "_shopify_fs",
+      "_shopify_s"
+    ],
     "version_pattern": "",
-    "must_have": ["shopify"]
+    "must_have": [
+      "shopify"
+    ]
   },
   "PrestaShop": {
-    "headers": ["X-Powered-By: PrestaShop", "X-Ps"],
+    "headers": [
+      "X-Powered-By: PrestaShop",
+      "X-Ps"
+    ],
     "html": [
       "PrestaShop ([0-9.]+)|PrestaShop",
       "content=\"PrestaShop ([0-9.]+)\"|content=\"PrestaShop",
@@ -86,10 +176,20 @@
       "id=\"header_logo\"",
       "class=\"breadcrumb"
     ],
-    "urls": ["/authentication", "/order", "/my-account", "/module/"],
-    "cookies": ["PrestaShop-[a-z0-9]+", "id_currency"],
-    "version_pattern": "PrestaShop ([0-9.]+)",
-    "must_have": ["PrestaShop"]
+    "urls": [
+      "/authentication",
+      "/order",
+      "/my-account",
+      "/module/"
+    ],
+    "cookies": [
+      "PrestaShop-[a-z0-9]+",
+      "id_currency"
+    ],
+    "version_pattern": "PrestaShop\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "PrestaShop"
+    ]
   },
   "OpenCart": {
     "headers": [],
@@ -101,13 +201,24 @@
       "common/home",
       "product/category"
     ],
-    "urls": ["/index.php?route=", "/admin/index.php"],
-    "cookies": ["OCSESSID", "language", "currency"],
-    "version_pattern": "OpenCart ([0-9.]+)",
-    "must_have": ["index.php?route="]
+    "urls": [
+      "/index.php?route=",
+      "/admin/index.php"
+    ],
+    "cookies": [
+      "OCSESSID",
+      "language",
+      "currency"
+    ],
+    "version_pattern": "OpenCart\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "index.php?route="
+    ]
   },
   "WooCommerce": {
-    "headers": ["X-Powered-By: WordPress"],
+    "headers": [
+      "X-Powered-By: WordPress"
+    ],
     "html": [
       "woocommerce",
       "WooCommerce",
@@ -116,13 +227,26 @@
       "/wp-content/plugins/woocommerce/",
       "ajax\\?wc-ajax="
     ],
-    "urls": ["/shop/", "/cart/", "/checkout/", "/my-account/"],
-    "cookies": ["woocommerce_[a-z_]+", "wp_woocommerce_"],
-    "version_pattern": "WooCommerce ([0-9.]+)",
-    "must_have": ["wp-content", "woocommerce"]
+    "urls": [
+      "/shop/",
+      "/cart/",
+      "/checkout/",
+      "/my-account/"
+    ],
+    "cookies": [
+      "woocommerce_[a-z_]+",
+      "wp_woocommerce_"
+    ],
+    "version_pattern": "WooCommerce\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "wp-content",
+      "woocommerce"
+    ]
   },
   "vBulletin": {
-    "headers": ["X-Powered-By: vBulletin ([0-9.]+)|X-Powered-By: vBulletin"],
+    "headers": [
+      "X-Powered-By: vBulletin ([0-9.]+)|X-Powered-By: vBulletin"
+    ],
     "html": [
       "vBulletin ([0-9.]+)|vBulletin",
       "content=\"vBulletin ([0-9.]+)\"|content=\"vBulletin",
@@ -132,13 +256,26 @@
       "showthread\\.php",
       "member\\.php"
     ],
-    "urls": ["/forumdisplay.php", "/showthread.php", "/member.php", "/admincp/"],
-    "cookies": ["bb_[a-z]+", "sessionhash", "bbsessionhash"],
-    "version_pattern": "vBulletin ([0-9.]+)",
-    "must_have": ["vBulletin"]
+    "urls": [
+      "/forumdisplay.php",
+      "/showthread.php",
+      "/member.php",
+      "/admincp/"
+    ],
+    "cookies": [
+      "bb_[a-z]+",
+      "sessionhash",
+      "bbsessionhash"
+    ],
+    "version_pattern": "vBulletin\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "vBulletin"
+    ]
   },
   "phpBB": {
-    "headers": ["X-Powered-By: phpBB ([0-9.]+)|X-Powered-By: phpBB"],
+    "headers": [
+      "X-Powered-By: phpBB ([0-9.]+)|X-Powered-By: phpBB"
+    ],
     "html": [
       "phpBB ([0-9.]+)|phpBB",
       "content=\"phpBB ([0-9.]+)\"|content=\"phpBB",
@@ -148,13 +285,27 @@
       "memberlist\\.php",
       "posting\\.php"
     ],
-    "urls": ["/viewtopic.php", "/viewforum.php", "/memberlist.php", "/ucp.php"],
-    "cookies": ["phpbb[a-z0-9_]+", "sid"],
-    "version_pattern": "phpBB ([0-9.]+)",
-    "must_have": ["phpBB"]
+    "urls": [
+      "/viewtopic.php",
+      "/viewforum.php",
+      "/memberlist.php",
+      "/ucp.php"
+    ],
+    "cookies": [
+      "phpbb[a-z0-9_]+",
+      "sid"
+    ],
+    "version_pattern": "phpBB\\s*v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "phpBB"
+    ]
   },
   "Bitrix": {
-    "headers": ["X-Powered-By:.*Bitrix", "X-Bitrix", "X-Cache-Tag"],
+    "headers": [
+      "X-Powered-By:.*Bitrix",
+      "X-Bitrix",
+      "X-Cache-Tag"
+    ],
     "html": [
       "<meta name=\"generator\" content=\"Bitrix ([0-9.]+)\">|<meta name=\"generator\" content=\"Bitrix",
       "bitrix:template",
@@ -183,9 +334,557 @@
       "/auth/",
       "/auth/index.php"
     ],
-    "cookies": ["BITRIX_", "BITRIX_CON", "BITRIX_SM_GUEST_ID", "BITRIX_SM_IS_MOBILE"],
-    "version_pattern": "Bitrix ([0-9.]+)",
-    "must_have": ["bitrix"],
-    "must_not_have": ["wp-content", "wordpress", "joomla", "drupal"]
+    "cookies": [
+      "BITRIX_",
+      "BITRIX_CON",
+      "BITRIX_SM_GUEST_ID",
+      "BITRIX_SM_IS_MOBILE"
+    ],
+    "version_pattern": "(?:Bitrix|1C-Bitrix)\\s*(?:CMS\\s*)?v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "bitrix"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "wordpress",
+      "joomla",
+      "drupal"
+    ]
+  },
+  "Ghost": {
+    "headers": [
+      "X-Powered-By:\\s*Ghost(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Ghost-Cache"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Ghost",
+      "ghost-content",
+      "/ghost/",
+      "ghost-url",
+      "ghost\\.org"
+    ],
+    "urls": [
+      "/ghost/",
+      "/ghost/api/"
+    ],
+    "cookies": [
+      "ghost-admin-api-session"
+    ],
+    "version_pattern": "Ghost\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "/ghost/",
+      "ghost-content",
+      "X-Powered-By:\\s*Ghost",
+      "content=[\"\\'][^\"\\']*Ghost",
+      "ghost-url"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "wordpress"
+    ]
+  },
+  "TYPO3": {
+    "headers": [
+      "X-TYPO3",
+      "X-Powered-By:\\s*TYPO3"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*TYPO3",
+      "/typo3conf/",
+      "/typo3temp/",
+      "/typo3/",
+      "t3-",
+      "TYPO3 CMS"
+    ],
+    "urls": [
+      "/typo3/",
+      "/typo3conf/",
+      "/typo3temp/"
+    ],
+    "cookies": [
+      "be_typo_user",
+      "fe_typo_user"
+    ],
+    "version_pattern": "TYPO3(?:\\s+CMS)?(?:\\s+v?|\\s*Version\\s*|\\s*/\\s*)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "TYPO3",
+      "/typo3conf/",
+      "/typo3/",
+      "t3-"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "joomla"
+    ]
+  },
+  "MODX": {
+    "headers": [
+      "X-Powered-By:\\s*MODX(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*MODX",
+      "MODX\\.config",
+      "/assets/components/",
+      "modx\\.js",
+      "modx\\.com"
+    ],
+    "urls": [
+      "/manager/",
+      "/connectors/",
+      "/assets/components/"
+    ],
+    "cookies": [],
+    "version_pattern": "MODX(?:\\s+Revolution)?\\s*(?:v|/)?\\s*([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "MODX",
+      "/assets/components/",
+      "modx\\.config"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "joomla"
+    ]
+  },
+  "MediaWiki": {
+    "headers": [
+      "X-Powered-By:\\s*MediaWiki(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*MediaWiki",
+      "mw-content-text",
+      "/load\\.php\\?",
+      "wgScriptPath",
+      "mediawiki\\.org",
+      "mw-"
+    ],
+    "urls": [
+      "/wiki/",
+      "/load\\.php",
+      "/index\\.php\\?title="
+    ],
+    "cookies": [
+      "^wikidb_",
+      "mediawiki"
+    ],
+    "version_pattern": "MediaWiki(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "MediaWiki",
+      "mw-content-text",
+      "/load\\.php"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "joomla"
+    ]
+  },
+  "Moodle": {
+    "headers": [
+      "X-Powered-By:\\s*Moodle(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Moodle",
+      "/theme/yui_combo\\.php",
+      "M\\.cfg",
+      "moodle-core",
+      "moodle\\.org"
+    ],
+    "urls": [
+      "/login/index\\.php",
+      "/mod/",
+      "/course/",
+      "/theme/yui_combo\\.php"
+    ],
+    "cookies": [
+      "MoodleSession"
+    ],
+    "version_pattern": "Moodle\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Moodle",
+      "/theme/yui_combo\\.php",
+      "M\\.cfg",
+      "MoodleSession"
+    ],
+    "must_not_have": [
+      "wp-content",
+      "joomla"
+    ]
+  },
+  "Umbraco": {
+    "headers": [
+      "X-Powered-By:\\s*Umbraco(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Umbraco"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Umbraco",
+      "/umbraco/",
+      "/umbraco_client/",
+      "umbraco\\.com",
+      "umb-"
+    ],
+    "urls": [
+      "/umbraco/",
+      "/umbraco_client/"
+    ],
+    "cookies": [
+      "^UMB_"
+    ],
+    "version_pattern": "Umbraco(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Umbraco",
+      "/umbraco/",
+      "/umbraco_client/"
+    ],
+    "must_not_have": []
+  },
+  "Sitecore": {
+    "headers": [
+      "X-Powered-By:\\s*Sitecore(?:/([0-9]+(?:\\.[0-9]+)+))?",
+      "X-Sitecore"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Sitecore",
+      "/sitecore/",
+      "/sitecore/login",
+      "sc_mode",
+      "sitecore\\.net"
+    ],
+    "urls": [
+      "/sitecore/",
+      "/sitecore/login"
+    ],
+    "cookies": [
+      "SC_ANALYTICS_GLOBAL_COOKIE",
+      "^sitecore"
+    ],
+    "version_pattern": "Sitecore(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Sitecore",
+      "/sitecore/",
+      "sc_mode"
+    ],
+    "must_not_have": []
+  },
+  "Odoo": {
+    "headers": [
+      "X-Powered-By:\\s*Odoo(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Odoo",
+      "/web/static/",
+      "/web/login",
+      "odoo\\.com",
+      "openerp"
+    ],
+    "urls": [
+      "/web/login",
+      "/web/static/"
+    ],
+    "cookies": [],
+    "version_pattern": "Odoo(?:\\s+v?|/)([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Odoo",
+      "/web/login",
+      "/web/static/"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Discuz!": {
+    "headers": [
+      "X-Powered-By:\\s*Discuz"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*Discuz",
+      "discuz_uid",
+      "discuz!",
+      "discuz\\.net",
+      "Discuz! X"
+    ],
+    "urls": [
+      "/forum\\.php",
+      "/home\\.php",
+      "/admin\\.php"
+    ],
+    "cookies": [
+      "^discuz_",
+      "^cdb_"
+    ],
+    "version_pattern": "Discuz!?\\s*(?:X\\s*)?v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Discuz",
+      "discuz_uid",
+      "/forum\\.php"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "DataLife Engine": {
+    "headers": [],
+    "html": [
+      "content=[\"\\'][^\"\\']*DataLife",
+      "datalifeengine",
+      "/dle/",
+      "dle_",
+      "DataLife Engine"
+    ],
+    "urls": [
+      "/index\\.php\\?do=",
+      "/dle/"
+    ],
+    "cookies": [
+      "^dle_"
+    ],
+    "version_pattern": "DataLife Engine\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "DataLife",
+      "datalifeengine",
+      "/dle/"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "CS-Cart": {
+    "headers": [
+      "X-Powered-By:\\s*CS-Cart(?:/([0-9]+(?:\\.[0-9]+)+))?"
+    ],
+    "html": [
+      "content=[\"\\'][^\"\\']*CS-Cart",
+      "cscart",
+      "/design/themes/",
+      "cs_cart",
+      "CS-Cart"
+    ],
+    "urls": [
+      "/index\\.php\\?dispatch=",
+      "/admin\\.php"
+    ],
+    "cookies": [
+      "^sid_customer_",
+      "^sid_admin_"
+    ],
+    "version_pattern": "CS-Cart\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "CS-Cart",
+      "cscart",
+      "/design/themes/",
+      "dispatch="
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Zen Cart": {
+    "headers": [],
+    "html": [
+      "content=[\"\\'][^\"\\']*Zen Cart",
+      "zen-cart",
+      "/includes/templates/",
+      "zenid",
+      "main_page="
+    ],
+    "urls": [
+      "/index\\.php\\?main_page=",
+      "/includes/templates/"
+    ],
+    "cookies": [
+      "zenid"
+    ],
+    "version_pattern": "Zen Cart\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Zen Cart",
+      "main_page=",
+      "/includes/templates/",
+      "zenid"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "osCommerce": {
+    "headers": [],
+    "html": [
+      "content=[\"\\'][^\"\\']*osCommerce",
+      "oscommerce",
+      "osCsid",
+      "/includes/languages/",
+      "osC_"
+    ],
+    "urls": [
+      "/index\\.php\\?cPath=",
+      "/includes/languages/"
+    ],
+    "cookies": [
+      "osCsid"
+    ],
+    "version_pattern": "osCommerce\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "osCommerce",
+      "osCsid",
+      "cPath=",
+      "osC_"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Webflow": {
+    "headers": [
+      "X-Powered-By:\\s*Webflow",
+      "X-Webflow-"
+    ],
+    "html": [
+      "data-wf-site",
+      "w-mod-",
+      "webflow\\.com",
+      "webflow\\.js"
+    ],
+    "urls": [],
+    "cookies": [
+      "^wf_"
+    ],
+    "version_pattern": "Webflow\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "Webflow",
+      "data-wf-site",
+      "w-mod-"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Wix": {
+    "headers": [
+      "X-Wix-",
+      "X-Powered-By:\\s*Wix"
+    ],
+    "html": [
+      "static\\.wixstatic\\.com",
+      "wix\\.com",
+      "wix-code",
+      "data-wix"
+    ],
+    "urls": [],
+    "cookies": [
+      "^wix"
+    ],
+    "version_pattern": "Wix\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "wixstatic\\.com",
+      "X-Wix",
+      "wix-code",
+      "Wix\\.com"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Squarespace": {
+    "headers": [
+      "Server:\\s*.*Squarespace",
+      "X-Squarespace",
+      "X-Powered-By:\\s*Squarespace"
+    ],
+    "html": [
+      "static1\\.squarespace\\.com",
+      "squarespace\\.com",
+      "squarespace-cdn",
+      "sqs-block"
+    ],
+    "urls": [],
+    "cookies": [
+      "^ss_"
+    ],
+    "version_pattern": "Squarespace\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "squarespace",
+      "static1\\.squarespace\\.com",
+      "sqs-block"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "BigCommerce": {
+    "headers": [
+      "X-Powered-By:\\s*BigCommerce",
+      "X-BigCommerce"
+    ],
+    "html": [
+      "cdn11\\.bigcommerce\\.com",
+      "bigcommerce\\.com",
+      "bigcommerce",
+      "bc-sf-"
+    ],
+    "urls": [],
+    "cookies": [
+      "SHOP_SESSION_TOKEN",
+      "fornax_anonymousId"
+    ],
+    "version_pattern": "BigCommerce\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "bigcommerce",
+      "cdn11\\.bigcommerce\\.com",
+      "bc-sf-"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "Tilda": {
+    "headers": [],
+    "html": [
+      "tilda\\.cc",
+      "tilda\\.ws",
+      "tildacdn\\.com",
+      "t-records",
+      "tilda-blocks"
+    ],
+    "urls": [
+      "tilda"
+    ],
+    "cookies": [],
+    "version_pattern": "Tilda\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "tilda\\.cc",
+      "tilda\\.ws",
+      "tildacdn\\.com",
+      "t-records"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
+  },
+  "HubSpot": {
+    "headers": [
+      "X-HubSpot-",
+      "X-Powered-By:\\s*HubSpot"
+    ],
+    "html": [
+      "hs-scripts\\.com",
+      "hubspot\\.com",
+      "hbspt\\.",
+      "hs_cos_",
+      "hubspot"
+    ],
+    "urls": [],
+    "cookies": [
+      "hubspotutk",
+      "__hssc",
+      "__hstc"
+    ],
+    "version_pattern": "HubSpot\\s+v?([0-9]+(?:\\.[0-9]+)+)",
+    "must_have": [
+      "hs-scripts\\.com",
+      "hubspot\\.com",
+      "hbspt\\.",
+      "X-HubSpot",
+      "hubspotutk"
+    ],
+    "must_not_have": [
+      "wp-content"
+    ]
   }
 }
