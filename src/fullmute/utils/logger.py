@@ -20,7 +20,7 @@ def setup_logger(name="fullmute", level="INFO", file_path=None, max_mb=50, backu
         datefmt="%Y-%m-%d %H:%M:%S"
     )
 
-    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler = logging.StreamHandler(sys.stderr)
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
 

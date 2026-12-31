@@ -2,7 +2,8 @@ import aiohttp
 import asyncio
 import re
 import time
-from typing import Dict, List, Optional, Tuple
+from collections import Counter
+from typing import Dict, List, Optional, Set, Tuple
 from fullmute.utils.logger import setup_logger
 from fullmute.utils.persistent_cache import PersistentCache
 
@@ -48,15 +49,203 @@ class RateLimiter:
 
 
 class CVEChecker:
+    CPE_HINTS = {
+        'nginx': [('f5', 'nginx'), ('nginx', 'nginx'), ('igor_sysoev', 'nginx')],
+        'openresty': [('openresty', 'openresty')],
+        'apache': [('apache', 'http_server'), ('apache', 'httpd')],
+        'apache httpd': [('apache', 'http_server'), ('apache', 'httpd')],
+        'apache http server': [('apache', 'http_server'), ('apache', 'httpd')],
+        'httpd': [('apache', 'http_server'), ('apache', 'httpd')],
+        'express.js': [('openjsf', 'express'), ('expressjs', 'express')],
+        'expressjs': [('openjsf', 'express'), ('expressjs', 'express')],
+        'express': [('openjsf', 'express'), ('expressjs', 'express')],
+        'ruby on rails': [('rubyonrails', 'rails')],
+        'flask': [('palletsprojects', 'flask'), ('pallets', 'flask')],
+        'angular': [('google', 'angular'), ('angularjs', 'angular.js')],
+        'moment.js': [('momentjs', 'moment'), ('moment', 'moment')],
+        'iis': [
+            ('microsoft', 'iis'),
+            ('microsoft', 'internet_information_services'),
+        ],
+        'microsoft-iis': [
+            ('microsoft', 'iis'),
+            ('microsoft', 'internet_information_services'),
+        ],
+        'mssql': [('microsoft', 'sql_server')],
+        'microsoft sql server': [('microsoft', 'sql_server')],
+        'mariadb': [('mariadb', 'mariadb')],
+        'mysql': [('oracle', 'mysql'), ('mysql', 'mysql')],
+        'postgresql': [('postgresql', 'postgresql')],
+        'oracle': [('oracle', 'database_server'), ('oracle', 'database')],
+        'openssh': [('openbsd', 'openssh')],
+        'dropbear': [
+            ('dropbear_ssh_project', 'dropbear_ssh'),
+            ('dropbear', 'dropbear'),
+        ],
+        'libssh': [('libssh', 'libssh')],
+        'samba': [('samba', 'samba')],
+        'vsftpd': [('vsftpd', 'vsftpd')],
+        'proftpd': [('proftpd', 'proftpd')],
+        'pure-ftpd': [('pure-ftpd', 'pure-ftpd'), ('pureftpd', 'pure-ftpd')],
+        'spring boot': [
+            ('springsource', 'spring_framework'),
+            ('vmware', 'spring_framework'),
+            ('vmware', 'spring_boot'),
+        ],
+        'spring framework': [
+            ('springsource', 'spring_framework'),
+            ('vmware', 'spring_framework'),
+        ],
+        'bitrix': [
+            ('bitrix', 'bitrix'),
+            ('bitrix24', 'bitrix24'),
+            ('bitrix_project', 'bitrix'),
+        ],
+        'caddy': [('caddyserver', 'caddy'), ('caddy', 'caddy')],
+        'traefik': [('traefik', 'traefik')],
+        'haproxy': [('haproxy', 'haproxy')],
+        'varnish': [('varnish-cache', 'varnish_cache'), ('varnish', 'varnish')],
+        'envoy': [('envoyproxy', 'envoy')],
+        'werkzeug': [('palletsprojects', 'werkzeug')],
+        'uvicorn': [('encode', 'uvicorn')],
+        'gunicorn': [('gunicorn', 'gunicorn')],
+        'node.js': [('nodejs', 'node.js')],
+        'nodejs': [('nodejs', 'node.js')],
+        'jetty': [('eclipse', 'jetty'), ('eclipse-foundation', 'jetty')],
+        'wildfly': [('redhat', 'wildfly'), ('wildfly', 'wildfly')],
+        'weblogic': [('oracle', 'weblogic_server')],
+        'websphere': [('ibm', 'websphere_application_server')],
+        'lighttpd': [('lighttpd', 'lighttpd')],
+        'cowboy': [('erlang','cowboy')],
+        'd3.js': [('d3js', 'd3'), ('d3', 'd3')],
+        'vue.js': [('vuejs', 'vue.js'), ('vuejs', 'vue')],
+        'tomcat': [('apache', 'tomcat')],
+        'litespeed': [
+            ('litespeedtech', 'litespeed_web_server'),
+            ('litespeed-technologies', 'litespeed'),
+        ],
+        'ghost': [('ghost', 'ghost')],
+        'typo3': [('typo3', 'typo3')],
+        'modx': [('modx', 'modx')],
+        'mediawiki': [('mediawiki', 'mediawiki')],
+        'moodle': [('moodle', 'moodle')],
+        'umbraco': [('umbraco', 'umbraco')],
+        'sitecore': [('sitecore', 'sitecore')],
+        'odoo': [('odoo', 'odoo')],
+        'discuz!': [('discuz', 'discuzx'), ('discuz', 'discuz')],
+        'datalife engine': [
+            ('datalife_engine', 'datalife_engine'),
+            ('datalife', 'datalife_engine'),
+        ],
+        'cs-cart': [('cs-cart', 'cs-cart'), ('cscart', 'cscart')],
+        'zen cart': [('zen-cart', 'zen_cart'), ('zen_cart', 'zen_cart')],
+        'oscommerce': [('oscommerce', 'oscommerce')],
+        'next.js': [('vercel', 'next.js'), ('nextjs', 'next.js')],
+        'nuxt.js': [('nuxt', 'nuxt.js'), ('nuxtjs', 'nuxt.js')],
+        'asp.net mvc': [('microsoft', 'asp.net_mvc')],
+        'asp.net core': [('microsoft', 'asp.net_core')],
+        'cakephp': [('cakephp', 'cakephp')],
+        'phoenix': [('phoenixframework', 'phoenix')],
+        'contact form 7': [('rocklobster', 'contact_form_7')],
+        'contact-form-7': [('rocklobster', 'contact_form_7')],
+        'akismet': [('automattic', 'akismet')],
+        'wordfence': [
+            ('wordfence', 'wordfence_security'),
+            ('wordfence', 'wordfence'),
+        ],
+        'wordpress seo': [
+            ('yoast', 'wordpress_seo'),
+            ('yoast', 'yoast_seo'),
+        ],
+        'wordpress-seo': [
+            ('yoast', 'wordpress_seo'),
+            ('yoast', 'yoast_seo'),
+        ],
+        'yoast seo': [
+            ('yoast', 'wordpress_seo'),
+            ('yoast', 'yoast_seo'),
+        ],
+        'yoast-seo': [
+            ('yoast', 'wordpress_seo'),
+            ('yoast', 'yoast_seo'),
+        ],
+        'woocommerce': [('woocommerce', 'woocommerce')],
+        'elementor': [('elementor', 'elementor')],
+        'wpforms': [('wpforms', 'wpforms')],
+        'updraftplus': [('updraftplus', 'updraftplus')],
+        'all in one seo': [('semper-plugins', 'all_in_one_seo_pack')],
+        'all-in-one-seo-pack': [('semper-plugins', 'all_in_one_seo_pack')],
+        'mongodb': [('mongodb', 'mongodb')],
+        'redis': [('redis', 'redis')],
+        'sqlite': [('sqlite', 'sqlite')],
+        'elasticsearch': [('elastic', 'elasticsearch')],
+        'couchdb': [('apache', 'couchdb')],
+        'cassandra': [('apache', 'cassandra')],
+        'neo4j': [('neo4j', 'neo4j')],
+        'influxdb': [('influxdata', 'influxdb')],
+        'clickhouse': [('clickhouse', 'clickhouse')],
+        'db2': [('ibm', 'db2')],
+        'webflow': [('webflow', 'webflow')],
+        'squarespace': [('squarespace', 'squarespace')],
+        'bigcommerce': [('bigcommerce', 'bigcommerce')],
+        'hubspot': [('hubspot', 'hubspot')],
+        'typo3': [('typo3', 'typo3')],
+        'mediawiki': [('mediawiki', 'mediawiki')],
+        'moodle': [('moodle', 'moodle')],
+        'sitecore': [('sitecore', 'sitecore')],
+        'odoo': [('odoo', 'odoo')],
+        'discuz!': [('discuz', 'discuzx'), ('discuz', 'discuz')],
+        'datalife engine': [('datalife_engine', 'datalife_engine')],
+        'cs-cart': [('cs-cart', 'cs-cart'), ('cscart', 'cscart')],
+        'zen cart': [('zen-cart', 'zen_cart')],
+        'fastapi': [('tiangolo', 'fastapi'), ('fastapi', 'fastapi')],
+        'nestjs': [('nestjs', 'nestjs')],
+        'jquery ui': [('jquery', 'jquery_ui'), ('jquery', 'jquery-ui')],
+        'popper.js': [('popperjs', 'popper.js'), ('popperjs', 'popper')],
+        'chart.js': [('chartjs', 'chart.js'), ('chartjs', 'chart')],
+        'socket.io': [('socketio', 'socket.io')],
+        'alpine.js': [('alpinejs', 'alpine.js'), ('alpinejs', 'alpine')],
+        'handlebars': [('handlebarsjs', 'handlebars')],
+        'underscore.js': [('underscorejs', 'underscore')],
+        'gsap': [('greensock', 'gsap')],
+        'swiper': [('swiperjs', 'swiper')],
+        'select2': [('select2', 'select2')],
+        'tailwind css': [('tailwindcss', 'tailwindcss')],
+        'font awesome': [('fontawesome', 'font_awesome'), ('fontawesome', 'font-awesome')],
+        'reolink': [('reolink', 'reolink')],
+        'amcrest': [('amcrest', 'amcrest')],
+        'foscam': [('foscam', 'foscam')],
+        'uniview': [('uniview', 'uniview')],
+        'mobotix': [('mobotix', 'mobotix')],
+        'pelco': [('pelco', 'pelco')],
+        'geovision': [('geovision', 'geovision')],
+        'hanwha': [('hanwha', 'hanwha'), ('hanwha', 'techwin')],
+        'draytek': [('draytek', 'draytek')],
+        'edimax': [('edimax', 'edimax')],
+        'netis': [('netis', 'netis')],
+        'totolink': [('totolink', 'totolink')],
+        'xiaomi': [('xiaomi', 'xiaomi')],
+        'arris': [('arris', 'arris')],
+        'actiontec': [('actiontec', 'actiontec')],
+        'rust': [('rust-lang', 'rust')],
+        'elixir': [('elixir-lang', 'elixir')],
+        'kotlin': [('jetbrains', 'kotlin')],
+        'scala': [('scala-lang', 'scala')],
+        'lua': [('lua', 'lua')],
+    }
+
     def __init__(self, nvd_api_key: Optional[str] = None, max_retries: int = 3,
                  initial_delay: float = 1.0, rate_limit: bool = True,
                  cache_db_path: Optional[str] = None,
                  cache_ttl: int = 86400,
-                 negative_cache_ttl: int = 21600):
+                 negative_cache_ttl: int = 21600,
+                 request_timeout: float = 45.0):
         self.nvd_api_key = nvd_api_key
         self.nvd_base_url = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+        self.cpe_base_url = "https://services.nvd.nist.gov/rest/json/cpes/2.0"
         self.headers = {
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "User-Agent": "FullMute/1.0 NVD-CVE-Checker",
         }
         if self.nvd_api_key:
             self.headers["apiKey"] = self.nvd_api_key
@@ -69,12 +258,24 @@ class CVEChecker:
         
         self.max_retries = max_retries
         self.initial_delay = initial_delay
+        self._request_timeout = aiohttp.ClientTimeout(
+            total=max(5.0, request_timeout),
+            connect=min(max(5.0, request_timeout / 2), 20.0),
+            sock_read=max(5.0, request_timeout),
+        )
 
         
         self._cache: Dict[str, dict] = {}
         self._cache_ttl = max(0, int(cache_ttl))
         self._negative_cache_ttl = max(0, int(negative_cache_ttl))
         self._persistent_cache = PersistentCache(cache_db_path, "technology_cves")
+        self._cpe_catalog_cache = PersistentCache(cache_db_path, "cpe_catalog")
+        self._cpe_cache_ttl = 30 * 86400
+        self._cpe_negative_cache_ttl = 86400
+        self._cpe_hints = {
+            self._normalize_cpe_name(name): list(targets)
+            for name, targets in self.CPE_HINTS.items()
+        }
         self._cache_lock = asyncio.Lock()
         self._inflight: Dict[str, asyncio.Task] = {}
         
@@ -98,13 +299,13 @@ class CVEChecker:
             
             'laravel': 'laravel',
             'django': 'djangoproject',
-            'ruby on rails': 'ruby-on-rails',
-            'express.js': 'expressjs',
-            'spring boot': 'spring-framework',
+            'ruby on rails': 'rubyonrails',
+            'express.js': 'openjsf',
+            'spring boot': 'springsource',
             'symfony': 'symfony',
             'yii': 'yiiframework',
             'codeigniter': 'codeigniter',
-            'flask': 'pallets',
+            'flask': 'palletsprojects',
 
             
             'apache': 'apache',
@@ -115,6 +316,7 @@ class CVEChecker:
             'vsftpd': 'vsftpd',
             'proftpd': 'proftpd',
             'microsoft-iis': 'microsoft',
+            'iis': 'microsoft',
             'litespeed': 'litespeed-technologies',
             'openresty': 'openresty',
             'caddy': 'caddy',
@@ -161,10 +363,10 @@ class CVEChecker:
             'jquery': 'jquery',
             'react': 'facebook',
             'vue.js': 'vuejs',
-            'angular': 'google',
+            'angular': 'angularjs',
             'bootstrap': 'getbootstrap',
             'lodash': 'lodash',
-            'moment.js': 'moment',
+            'moment.js': 'momentjs',
             'axios': 'axios',
             'redux': 'redux',
             'webpack': 'webpack',
@@ -173,12 +375,14 @@ class CVEChecker:
 
             
             'mysql': 'mysql',
+            'mariadb': 'mariadb',
             'postgresql': 'postgresql',
             'mongodb': 'mongodb',
             'redis': 'redis',
             'sqlite': 'sqlite',
             'oracle': 'oracle',
             'microsoft sql server': 'microsoft',
+            'mssql': 'microsoft',
 
             
             'php': 'php',
@@ -196,6 +400,7 @@ class CVEChecker:
             'yoast seo': 'yoast',
             'jetpack': 'automattic',
             'woocommerce': 'woocommerce',
+            'bitrix': 'bitrix24',
             'contact form 7': 'contact-form-7',
             'all in one seo pack': 'semper-plugins',
             'wpforms': 'wpforms',
@@ -246,22 +451,249 @@ class CVEChecker:
             'addtoany': 'addtoany',
             'sharethis': 'sharethis',
             'hello dolly': 'wordpress',
+
+            # Additional CMS ecosystems detected by signatures
+            'ghost': 'ghost',
+            'typo3': 'typo3',
+            'modx': 'modx',
+            'mediawiki': 'mediawiki',
+            'moodle': 'moodle',
+            'umbraco': 'umbraco',
+            'sitecore': 'sitecore',
+            'odoo': 'odoo',
+            'discuz!': 'discuz',
+            'datalife engine': 'datalife_engine',
+            'cs-cart': 'cs-cart',
+            'zen cart': 'zen-cart',
+            'oscommerce': 'oscommerce',
+            'webflow': 'webflow',
+            'wix': 'wix',
+            'squarespace': 'squarespace',
+            'bigcommerce': 'bigcommerce',
+            'tilda': 'tilda',
+            'hubspot': 'hubspot',
+
+            # Additional frameworks and servers
+            'cakephp': 'cakephp',
+            'asp.net mvc': 'microsoft',
+            'asp.net core': 'microsoft',
+            'next.js': 'vercel',
+            'nuxt.js': 'nuxt',
+            'phoenix': 'phoenixframework',
+            'fastapi': 'tiangolo',
+            'nestjs': 'nestjs',
+            'traefik': 'traefik',
+            'haproxy': 'haproxy',
+            'varnish': 'varnish-cache',
+            'envoy': 'envoyproxy',
+            'werkzeug': 'palletsprojects',
+            'uvicorn': 'encode',
+            'jetty': 'eclipse-foundation',
+            'wildfly': 'redhat',
+            'weblogic': 'oracle',
+            'websphere': 'ibm',
+            'lighttpd': 'lighttpd',
+            'kestrel': 'microsoft',
+            'cowboy': 'erlang',
+
+            # Additional JavaScript libraries
+            'jquery ui': 'jquery',
+            'popper.js': 'popperjs',
+            'chart.js': 'chartjs',
+            'socket.io': 'socketio',
+            'alpine.js': 'alpinejs',
+            'handlebars': 'handlebarsjs',
+            'underscore.js': 'underscorejs',
+            'gsap': 'greensock',
+            'swiper': 'swiperjs',
+            'select2': 'select2',
+            'tailwind css': 'tailwindcss',
+            'font awesome': 'fontawesome',
+
+            # Additional databases
+            'elasticsearch': 'elastic',
+            'couchdb': 'apache',
+            'cassandra': 'apache',
+            'neo4j': 'neo4j',
+            'influxdb': 'influxdata',
+            'clickhouse': 'clickhouse',
+            'db2': 'ibm',
+
+            # Additional cameras and routers
+            'reolink': 'reolink',
+            'amcrest': 'amcrest',
+            'foscam': 'foscam',
+            'uniview': 'uniview',
+            'mobotix': 'mobotix',
+            'pelco': 'pelco',
+            'geovision': 'geovision',
+            'hanwha': 'hanwha',
+            'draytek': 'draytek',
+            'edimax': 'edimax',
+            'netis': 'netis',
+            'totolink': 'totolink',
+            'xiaomi': 'xiaomi',
+            'arris': 'arris',
+            'actiontec': 'actiontec',
+
+            # Additional languages
+            'rust': 'rust-lang',
+            'elixir': 'elixir-lang',
+            'kotlin': 'jetbrains',
+            'scala': 'scala-lang',
+            'lua': 'lua',
         }
 
     async def check_cves_for_technology(self, name: str, version: str) -> List[Dict]:
-        if not version or version == "":
+        version = (version or '').strip()
+        name = (name or '').strip()
+        if not version or not name:
             return []
 
-        
-        vendor = self._map_vendor(name)
-        if not vendor:
+        targets, source = self._resolve_targets(name)
+        if targets:
+            cves = await self._query_targets(targets, version)
+            if cves:
+                return cves
+
+        # Explicit curated hints are authoritative. For mapped and unmapped
+        # technologies, fall back to the CPE dictionary when the static
+        # vendor/product guess produced no matches; the catalog lookup is
+        # cached, so this costs one request per technology at most.
+        if source == 'explicit':
+            return []
+
+        dynamic_targets = [pair for pair in await self._resolve_dynamic_targets(name)
+                           if pair not in targets]
+        if not dynamic_targets:
             logger.warning(
-                f"Skipping NVD lookup for detected technology {name} {version}: "
-                "no NVD vendor mapping exists"
+                "Skipping NVD lookup for detected technology %s %s: "
+                "no matching CPE found",
+                name,
+                version,
             )
             return []
 
-        return await self._query_nvd_api(vendor, name, version)
+        logger.info(
+            "NVD static CPE targets produced no matches for %s %s; "
+            "trying discovered CPEs: %s",
+            name,
+            version,
+            dynamic_targets,
+        )
+        return await self._query_targets(dynamic_targets, version)
+
+    @staticmethod
+    def _normalize_cpe_name(value: str) -> str:
+        return re.sub(r'[^a-z0-9]+', '_', (value or '').casefold()).strip('_')
+
+    @staticmethod
+    def _normalize_cpe_product(value: str) -> str:
+        return (value or '').casefold().replace('-', '_')
+
+    @staticmethod
+    def _cpe_field(value: str) -> str:
+        return re.sub(r'[^A-Za-z0-9._~-]', '_', (value or '').strip())
+
+    def _resolve_targets(self, name: str) -> Tuple[List[Tuple[str, str]], str]:
+        key = self._normalize_cpe_name(name)
+        hints = self._cpe_hints.get(key)
+        if hints:
+            return list(dict.fromkeys(hints)), 'explicit'
+
+        vendor = self._map_vendor(name)
+        if not vendor:
+            return [], 'none'
+
+        pairs = [
+            (vendor, product)
+            for product in self._build_product_variants(name)
+        ]
+        return list(dict.fromkeys(pairs)), 'mapped'
+
+    @staticmethod
+    def _product_matches_name(product: str, name: str) -> bool:
+        product_tokens = {
+            token for token in re.split(r'[^a-z0-9]+', product.casefold()) if token
+        }
+        name_tokens = {
+            token
+            for token in re.split(
+                r'[^a-z0-9]+',
+                re.sub(r'[^a-z0-9]+', ' ', name.casefold()),
+            )
+            if token
+        }
+        if not product_tokens or not name_tokens:
+            return False
+        if product_tokens <= name_tokens or name_tokens <= product_tokens:
+            return True
+
+        for product_token in product_tokens:
+            for name_token in name_tokens:
+                shorter = min(len(product_token), len(name_token))
+                if shorter < 5:
+                    continue
+                if product_token.startswith(name_token) or name_token.startswith(product_token):
+                    return True
+        return False
+
+    async def _resolve_dynamic_targets(self, name: str) -> List[Tuple[str, str]]:
+        cache_key = f"cpe_catalog|{self._normalize_cpe_name(name)}"
+        cached = self._cpe_catalog_cache.get(cache_key)
+        if cached is not None:
+            return [tuple(pair) for pair in cached]
+
+        try:
+            pairs = await self._fetch_cpe_catalog(name)
+        except NVDLookupError as exc:
+            logger.warning(
+                "CPE catalog lookup failed for %s: %s", name, exc
+            )
+            return []
+
+        ttl = self._cpe_cache_ttl if pairs else self._cpe_negative_cache_ttl
+        self._cpe_catalog_cache.set(cache_key, [list(pair) for pair in pairs], ttl)
+        return pairs
+
+    async def _fetch_cpe_catalog(self, name: str) -> List[Tuple[str, str]]:
+        counts: Counter = Counter()
+        params = {
+            'keywordSearch': name,
+            'resultsPerPage': 2000,
+        }
+        start = 0
+        for _ in range(2):
+            data = await self._nvd_get(
+                self.cpe_base_url, params, allow_404=True
+            )
+            products = data.get('products', []) or []
+            for product_entry in products:
+                cpe_data = product_entry.get('cpe') or {}
+                if cpe_data.get('deprecated'):
+                    continue
+                criteria = cpe_data.get('cpeName') or ''
+                fields = criteria.split(':')
+                if (
+                    len(fields) < 6
+                    or fields[0:2] != ['cpe', '2.3']
+                    or fields[2] != 'a'
+                ):
+                    continue
+                vendor = fields[3].casefold()
+                product = fields[4].casefold()
+                if self._product_matches_name(product, name):
+                    counts[(vendor, product)] += 1
+
+            total = int(data.get('totalResults', len(products)))
+            start += len(products)
+            if not products or start >= total:
+                break
+            params = dict(params, startIndex=start)
+
+        if not counts:
+            return []
+        return [pair for pair, _ in counts.most_common(3)]
 
     def _build_product_variants(self, product: str) -> List[str]:
         raw_name = (product or '').strip()
@@ -285,14 +717,86 @@ class CVEChecker:
             'wp': ['wordpress'],
             'joomla': ['joomla'],
             'drupal': ['drupal'],
-            'iis': ['iis', 'microsoft_iis'],
-            'microsoft_iis': ['microsoft_iis', 'iis'],
+            'iis': ['internet_information_services', 'iis'],
+            'microsoft_iis': ['internet_information_services', 'iis'],
             'tomcat': ['tomcat', 'apache_tomcat'],
             'apache_tomcat': ['apache_tomcat', 'tomcat'],
             'jquery': ['jquery'],
             'bootstrap': ['bootstrap'],
-            'node_js': ['node_js', 'nodejs'],
+            'node_js': ['node.js', 'node_js', 'nodejs'],
             'nodejs': ['nodejs', 'node_js'],
+            'express_js': ['express'],
+            'ruby_on_rails': ['rails'],
+            'spring_boot': ['spring_framework'],
+            'moment_js': ['moment'],
+            'mssql': ['sql_server'],
+            'sql_server': ['sql_server'],
+            'mariadb': ['mariadb'],
+            'bitrix': ['bitrix24', 'bitrix'],
+            'bitrix24': ['bitrix24'],
+            'openresty': ['openresty'],
+            'caddy': ['caddy'],
+            'gunicorn': ['gunicorn'],
+            'werkzeug': ['werkzeug'],
+            'uvicorn': ['uvicorn'],
+            'jetty': ['jetty'],
+            'wildfly': ['wildfly'],
+            'weblogic': ['weblogic_server'],
+            'websphere': ['websphere_application_server'],
+            'lighttpd': ['lighttpd'],
+            'traefik': ['traefik'],
+            'haproxy': ['haproxy'],
+            'varnish': ['varnish_cache', 'varnish'],
+            'envoy': ['envoy'],
+            'cowboy': ['cowboy'],
+            'redis': ['redis'],
+            'mongodb': ['mongodb'],
+            'postgresql': ['postgresql'],
+            'sqlite': ['sqlite'],
+            'elasticsearch': ['elasticsearch'],
+            'couchdb': ['couchdb'],
+            'cassandra': ['cassandra'],
+            'neo4j': ['neo4j'],
+            'influxdb': ['influxdb'],
+            'clickhouse': ['clickhouse'],
+            'db2': ['db2'],
+            'cakephp': ['cakephp'],
+            'asp_net_mvc': ['asp.net_mvc'],
+            'asp_net_core': ['asp.net_core'],
+            'next_js': ['next.js'],
+            'nuxt_js': ['nuxt.js'],
+            'phoenix': ['phoenix'],
+            'fastapi': ['fastapi'],
+            'nestjs': ['nestjs'],
+            'vue_js': ['vue.js', 'vue'],
+            'angular': ['angular', 'angularjs'],
+            'three_js': ['three.js', 'three'],
+            'd3_js': ['d3', 'd3.js'],
+            'jquery_ui': ['jquery_ui', 'jquery-ui'],
+            'popper_js': ['popper.js', 'popper'],
+            'chart_js': ['chart.js', 'chart'],
+            'socket_io': ['socket.io', 'socketio'],
+            'alpine_js': ['alpine.js', 'alpine'],
+            'handlebars': ['handlebars'],
+            'underscore_js': ['underscore'],
+            'gsap': ['gsap'],
+            'swiper': ['swiper'],
+            'select2': ['select2'],
+            'tailwind_css': ['tailwindcss'],
+            'font_awesome': ['font_awesome', 'font-awesome'],
+            'oscommerce': ['oscommerce'],
+            'zen_cart': ['zen_cart', 'zen-cart'],
+            'cs_cart': ['cs-cart', 'cscart'],
+            'mediawiki': ['mediawiki'],
+            'typo3': ['typo3'],
+            'moodle': ['moodle'],
+            'umbraco': ['umbraco'],
+            'sitecore': ['sitecore'],
+            'odoo': ['odoo'],
+            'discuz': ['discuz', 'discuzx'],
+            'datalife_engine': ['datalife_engine'],
+            'ghost': ['ghost'],
+            'modx': ['modx'],
         }
 
         candidates = []
@@ -309,9 +813,27 @@ class CVEChecker:
         return candidates
 
     @staticmethod
-    def _version_parts(version: str) -> Optional[Tuple[int, ...]]:
-        parts = re.findall(r'\d+', version or '')
-        return tuple(int(part) for part in parts) if parts else None
+    def _parse_version_token(version: str) -> Optional[Tuple[Tuple[int, ...], str]]:
+        """Parse leading dotted numeric version plus optional suffix."""
+        text = str(version or '').strip()
+        if not text:
+            return None
+        match = re.match(r'^[vV]?\s*(\d+(?:\.\d+)*)(.*)$', text)
+        if not match:
+            return None
+        parts = tuple(int(part) for part in match.group(1).split('.'))
+        suffix = match.group(2).strip().lower()
+        suffix = re.sub(r'^[\s_.-]+', '', suffix)
+        return parts, suffix
+
+    @classmethod
+    def _version_parts(cls, version: str) -> Optional[Tuple[int, ...]]:
+        parsed = cls._parse_version_token(version)
+        return parsed[0] if parsed else None
+
+    @staticmethod
+    def _padded_parts(parts: Tuple[int, ...], width: int) -> Tuple[int, ...]:
+        return parts + (0,) * (width - len(parts))
 
     @classmethod
     def _version_matches_cpe(
@@ -320,87 +842,115 @@ class CVEChecker:
         cpe_version: str,
         cpe_match: Dict,
     ) -> bool:
-        detected_parts = cls._version_parts(detected_version)
-        if detected_parts is None:
+        detected = cls._parse_version_token(detected_version)
+        if detected is None:
             return False
+        detected_parts, detected_suffix = detected
 
+        cpe_version = str(cpe_version or '').strip()
         if cpe_version == '-':
             return False
-        version_bound_fields = (
-            'versionStartIncluding',
-            'versionStartExcluding',
-            'versionEndIncluding',
-            'versionEndExcluding',
-        )
-        has_version_bounds = any(cpe_match.get(field) for field in version_bound_fields)
-        if cpe_version in {'', '*'} and not has_version_bounds:
-            return False
-        if cpe_version not in {'', '*'}:
-            if '*' in cpe_version:
-                prefix_parts = cls._version_parts(cpe_version.split('*', 1)[0].rstrip('.'))
-                if prefix_parts and detected_parts[:len(prefix_parts)] != prefix_parts:
-                    return False
-            else:
-                cpe_parts = cls._version_parts(cpe_version)
-                if cpe_parts is None or detected_parts != cpe_parts:
-                    return False
 
-        for field, inclusive, lower_bound in (
+        bound_fields = (
             ('versionStartIncluding', True, True),
             ('versionStartExcluding', False, True),
             ('versionEndIncluding', True, False),
             ('versionEndExcluding', False, False),
-        ):
+        )
+        has_bounds = any(cpe_match.get(field) for field, _, _ in bound_fields)
+
+        if cpe_version not in {'', '*'}:
+            if '*' in cpe_version:
+                prefix = cpe_version.split('*', 1)[0].rstrip('._-')
+                parsed_prefix = cls._parse_version_token(prefix)
+                if parsed_prefix is None:
+                    return False
+                prefix_parts = parsed_prefix[0]
+                if (
+                    len(detected_parts) < len(prefix_parts)
+                    or detected_parts[:len(prefix_parts)] != prefix_parts
+                ):
+                    return False
+            elif not has_bounds:
+                parsed_cpe = cls._parse_version_token(cpe_version)
+                if parsed_cpe is None:
+                    return False
+                cpe_parts, cpe_suffix = parsed_cpe
+                width = max(len(detected_parts), len(cpe_parts))
+                if (
+                    cls._padded_parts(detected_parts, width)
+                    != cls._padded_parts(cpe_parts, width)
+                ):
+                    return False
+                if detected_suffix != cpe_suffix:
+                    return False
+            else:
+                # When NVD provides explicit range bounds together with a
+                # concrete criteria version, the criteria version acts as the
+                # range base. If the record also specifies an explicit start
+                # bound, use that instead of exact equality.
+                has_explicit_start = any(
+                    cpe_match.get(field)
+                    for field in ('versionStartIncluding', 'versionStartExcluding')
+                )
+                if not has_explicit_start:
+                    parsed_cpe = cls._parse_version_token(cpe_version)
+                    if parsed_cpe is None:
+                        return False
+                    cpe_parts = parsed_cpe[0]
+                    width = max(len(detected_parts), len(cpe_parts))
+                    if cls._padded_parts(detected_parts, width) < cls._padded_parts(cpe_parts, width):
+                        return False
+
+        # A wildcard CPE version without explicit bounds means the CVE applies
+        # to all versions of the matching product (e.g. NVD OpenSSH entries).
+        for field, inclusive, lower_bound in bound_fields:
             bound = cpe_match.get(field)
             if not bound:
                 continue
-            bound_parts = cls._version_parts(str(bound))
-            if bound_parts is None:
+            parsed_bound = cls._parse_version_token(str(bound))
+            if parsed_bound is None:
                 return False
+            bound_parts = parsed_bound[0]
             width = max(len(detected_parts), len(bound_parts))
-            detected = detected_parts + (0,) * (width - len(detected_parts))
-            boundary = bound_parts + (0,) * (width - len(bound_parts))
+            detected_cmp = cls._padded_parts(detected_parts, width)
+            boundary = cls._padded_parts(bound_parts, width)
             if lower_bound and (
-                detected < boundary if inclusive else detected <= boundary
+                detected_cmp < boundary if inclusive else detected_cmp <= boundary
             ):
                 return False
             if not lower_bound and (
-                detected > boundary if inclusive else detected >= boundary
+                detected_cmp > boundary if inclusive else detected_cmp >= boundary
             ):
                 return False
 
         return True
 
     @classmethod
-    def _matches_vulnerable_cpe(
+    def _matches_targets(
         cls,
         cve: Dict,
-        vendor: str,
-        products: List[str],
+        targets: Set[Tuple[str, str]],
         version: str,
     ) -> bool:
-        normalized_vendor = vendor.casefold()
-        normalized_products = {
-            product.casefold().replace('-', '_').replace(' ', '_')
-            for product in products
-        }
-
         def find_matching_cpe(value):
             if isinstance(value, dict):
                 criteria = value.get('criteria') or value.get('cpe23Uri')
                 if criteria and value.get('vulnerable') is True:
                     fields = criteria.split(':')
-                    if len(fields) >= 6 and fields[0:2] == ['cpe', '2.3']:
-                        cpe_vendor = fields[3].casefold()
-                        cpe_product = fields[4].casefold().replace('-', '_')
-                        if (
-                            cpe_vendor == normalized_vendor
-                            and cpe_product in normalized_products
-                            and cls._version_matches_cpe(
-                                version,
-                                fields[5],
-                                value,
-                            )
+                    if (
+                        len(fields) >= 6
+                        and fields[0:2] == ['cpe', '2.3']
+                        and fields[2] == 'a'
+                    ):
+                        pair = (
+                            fields[3].casefold(),
+                            cls._normalize_cpe_product(fields[4]),
+                        )
+                        if pair in targets and cls._version_matches_cpe(
+                            version,
+                            fields[5],
+                            value,
                         ):
                             return True
                 return any(find_matching_cpe(child) for child in value.values())
@@ -410,303 +960,261 @@ class CVEChecker:
 
         return find_matching_cpe(cve.get('configurations', []))
 
-    async def _query_nvd_api(self, vendor: str, product: str, version: str) -> List[Dict]:
-        vendor = (vendor or '').strip()
-        if not vendor:
-            return []
-
-        product_variants = self._build_product_variants(product)
-        requests = []
-        seen_cpe = set()
-        for product_variant in product_variants:
-            cpe_match = (
-                f"cpe:2.3:a:{vendor.lower()}:{product_variant.lower()}:"
-                f"{version}:*:*:*:*:*:*:*"
-            )
-            if cpe_match.casefold() in seen_cpe:
-                continue
-            seen_cpe.add(cpe_match.casefold())
-            requests.append((
-                product_variant,
-                {
-                    "cpeName": cpe_match,
-                    "resultsPerPage": 2000,
-                },
-            ))
-
-        found_cves = {}
-        successful_requests = 0
-        retry_count = 0
-        delay = self.initial_delay
-
-        def add_cve(item, applicability, version_range_confirmed=True):
-            cve = item.get('cve', {})
-            cve_id = cve.get('id')
-            if not cve_id:
-                return
-            descriptions = cve.get('descriptions', [])
+    def _add_cve(
+        self,
+        found_cves: Dict[str, Dict],
+        item: Dict,
+        applicability: str,
+    ) -> bool:
+        cve = item.get('cve', {})
+        cve_id = cve.get('id')
+        if not cve_id:
+            return False
+        vuln_status = str(cve.get('vulnStatus') or '').strip()
+        if vuln_status.casefold() == 'rejected':
+            return False
+        descriptions = cve.get('descriptions', []) or []
+        description = next(
+            (
+                desc.get('value', '')
+                for desc in descriptions
+                if isinstance(desc, dict) and desc.get('lang') == 'en'
+            ),
+            '',
+        )
+        if not description:
             description = next(
-                (desc['value'] for desc in descriptions if desc.get('lang') == 'en'),
+                (
+                    desc.get('value', '')
+                    for desc in descriptions
+                    if isinstance(desc, dict) and desc.get('value')
+                ),
                 '',
             )
-            metrics = cve.get('metrics', {})
-            refs = cve.get('references', [])
-            found_cves[cve_id] = {
-                'id': cve_id,
-                'description': description,
-                'cvss': self._extract_cvss_data(metrics),
-                'published_date': cve.get('published'),
-                'last_modified': cve.get('lastModified'),
-                'references': [ref.get('url') for ref in refs if ref.get('url')],
-                'applicability': applicability,
-                'version_range_confirmed': version_range_confirmed,
-            }
+        found_cves[cve_id] = {
+            'id': cve_id,
+            'cve_id': cve_id,
+            'description': description,
+            'cvss': self._extract_cvss_data(cve.get('metrics', {}) or {}),
+            'published_date': cve.get('published'),
+            'last_modified': cve.get('lastModified'),
+            'vuln_status': vuln_status or None,
+            'references': [
+                ref.get('url')
+                for ref in cve.get('references', [])
+                if isinstance(ref, dict) and ref.get('url')
+            ],
+            'applicability': applicability,
+            'version_range_confirmed': True,
+        }
+        return True
 
-        for product_variant, params in requests:
-            page_start = 0
-            while retry_count < self.max_retries:
-                try:
-                    if self._session is None or self._session.closed:
-                        self._session = aiohttp.ClientSession(headers=self.headers)
+    def _ensure_session(self) -> aiohttp.ClientSession:
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(
+                headers=self.headers,
+                timeout=self._request_timeout,
+            )
+        return self._session
 
-                    if page_start:
-                        params["startIndex"] = page_start
-                    if self.rate_limiter:
-                        await self.rate_limiter.acquire()
-                    async with self._session.get(self.nvd_base_url, params=params) as response:
-                        if response.status == 200:
-                            data = await response.json()
-                            successful_requests += 1
-                            logger.debug(
-                                "NVD returned %s CVE records for %s",
-                                data.get('totalResults', 0),
-                                params.get('cpeName'),
+    async def _nvd_get(self, url: str, params: Dict, allow_404: bool = False) -> Dict:
+        retries = 0
+        delay = self.initial_delay
+        while True:
+            if self.rate_limiter:
+                await self.rate_limiter.acquire()
+            try:
+                session = self._ensure_session()
+                async with session.get(url, params=params) as response:
+                    if response.status == 200:
+                        return await response.json(content_type=None)
+                    if response.status == 404 and allow_404:
+                        return {}
+                    if response.status in {403, 429}:
+                        retry_after = response.headers.get('Retry-After')
+                        default_wait = 1.0 if self.nvd_api_key else 6.0
+                        try:
+                            wait_time = max(
+                                delay,
+                                float(retry_after) if retry_after else default_wait,
                             )
-                            matched_count = 0
-                            for item in data.get('vulnerabilities', []):
-                                cve = item.get('cve', {})
-                                if self._matches_vulnerable_cpe(
-                                    cve,
-                                    vendor,
-                                    product_variants,
-                                    version,
-                                ):
-                                    add_cve(item, 'nvd_exact_cpe_match')
-                                    matched_count += 1
-                            if data.get('vulnerabilities') and not matched_count:
-                                logger.info(
-                                    "NVD exact CPE returned %s records for %s %s, "
-                                    "but none mark that product/version as vulnerable",
-                                    len(data['vulnerabilities']),
-                                    product,
-                                    version,
-                                )
-
-                            vulnerabilities = data.get('vulnerabilities', [])
-                            total_results = int(data.get('totalResults', len(vulnerabilities)))
-                            next_start = page_start + len(vulnerabilities)
-                            if vulnerabilities and next_start < total_results:
-                                page_start = next_start
-                                continue
-                            break
-                        elif response.status == 404:
-                            logger.debug(
-                                "NVD has no exact CPE entry for %s; "
-                                "will try version-aware keyword lookup if needed",
-                                params.get('cpeName'),
-                            )
-                            break
-                        elif response.status in {403, 429}:
-                            retry_after = response.headers.get("Retry-After")
-                            try:
-                                wait_time = max(delay, float(retry_after)) if retry_after else max(
-                                    delay, 6.0 if not self.nvd_api_key else 1.0
-                                )
-                            except ValueError:
-                                wait_time = max(delay, 6.0 if not self.nvd_api_key else 1.0)
-                            logger.warning(
-                                "NVD API rate limited or forbidden "
-                                f"(status {response.status}), retrying in {wait_time}s..."
-                            )
-                            retry_count += 1
-                            if retry_count < self.max_retries:
-                                await asyncio.sleep(wait_time)
-                                delay *= 2
-                            else:
-                                raise NVDLookupError(
-                                    f"NVD rate limit retries exhausted "
-                                    f"(HTTP {response.status}) for "
-                                    f"{params.get('cpeName')}"
-                                )
-                        else:
+                        except (TypeError, ValueError):
+                            wait_time = max(delay, default_wait)
+                        retries += 1
+                        if retries >= self.max_retries:
                             raise NVDLookupError(
-                                f"NVD API request failed with HTTP "
-                                f"{response.status} for {params.get('cpeName')}"
+                                f"NVD rate limit retries exhausted "
+                                f"(HTTP {response.status}) for {params}"
                             )
-                except NVDLookupError:
-                    raise
-                except Exception as e:
-                    logger.error(f"Error querying NVD API: {e}")
-                    retry_count += 1
-                    if retry_count < self.max_retries:
-                        await asyncio.sleep(delay)
+                        logger.warning(
+                            "NVD API rate limited (HTTP %s); retrying in %.1fs",
+                            response.status,
+                            wait_time,
+                        )
+                        await asyncio.sleep(wait_time)
                         delay *= 2
-                    else:
-                        raise NVDLookupError(
-                            f"NVD request failed after {self.max_retries} "
-                            f"attempts for {params.get('cpeName')}: {e}"
-                        ) from e
+                        continue
+                    if response.status >= 500:
+                        retries += 1
+                        if retries >= self.max_retries:
+                            raise NVDLookupError(
+                                f"NVD server error (HTTP {response.status}) "
+                                f"for {params}"
+                            )
+                        wait_time = max(delay, 2.0)
+                        logger.warning(
+                            "NVD API server error (HTTP %s); retrying in %.1fs",
+                            response.status,
+                            wait_time,
+                        )
+                        await asyncio.sleep(wait_time)
+                        delay *= 2
+                        continue
+                    raise NVDLookupError(
+                        f"NVD API request failed with HTTP {response.status} "
+                        f"for {params}"
+                    )
+            except NVDLookupError:
+                raise
+            except Exception as exc:
+                retries += 1
+                if retries >= self.max_retries:
+                    raise NVDLookupError(
+                        f"NVD request failed after {self.max_retries} "
+                        f"attempts for {params}: {exc}"
+                    ) from exc
+                logger.warning(
+                    "NVD request error (%s); retrying in %.1fs",
+                    exc,
+                    delay,
+                )
+                await asyncio.sleep(delay)
+                delay *= 2
 
-            retry_count = 0
-            delay = self.initial_delay
+    async def _query_targets(
+        self,
+        targets: List[Tuple[str, str]],
+        version: str,
+    ) -> List[Dict]:
+        cpe_queries: List[str] = []
+        seen: Set[str] = set()
+        for vendor, product in targets:
+            cpe_name = (
+                f"cpe:2.3:a:{self._cpe_field(vendor)}:"
+                f"{self._cpe_field(product)}:{self._cpe_field(version)}"
+                f":*:*:*:*:*:*:*"
+            )
+            if cpe_name.casefold() in seen:
+                continue
+            seen.add(cpe_name.casefold())
+            cpe_queries.append(cpe_name)
 
-        if not found_cves:
-            keyword_params = {
-                'keywordSearch': f"{product} {version}",
+        allowed = {
+            (vendor.casefold(), self._normalize_cpe_product(product))
+            for vendor, product in targets
+        }
+
+        found_cves: Dict[str, Dict] = {}
+        successful_requests = 0
+
+        for cpe_name in cpe_queries:
+            params = {
+                'cpeName': cpe_name,
                 'resultsPerPage': 2000,
             }
-            page_start = 0
-            while retry_count < self.max_retries:
-                try:
-                    if self._session is None or self._session.closed:
-                        self._session = aiohttp.ClientSession(headers=self.headers)
-                    if page_start:
-                        keyword_params['startIndex'] = page_start
-                    if self.rate_limiter:
-                        await self.rate_limiter.acquire()
-                    async with self._session.get(
-                        self.nvd_base_url,
-                        params=keyword_params,
-                    ) as response:
-                        if response.status in {403, 429}:
-                            retry_count += 1
-                            retry_after = response.headers.get('Retry-After')
-                            try:
-                                wait_time = max(
-                                    delay,
-                                    float(retry_after) if retry_after else (
-                                        6.0 if not self.nvd_api_key else 1.0
-                                    ),
-                                )
-                            except ValueError:
-                                wait_time = max(
-                                    delay,
-                                    6.0 if not self.nvd_api_key else 1.0,
-                                )
-                            if retry_count >= self.max_retries:
-                                raise NVDLookupError(
-                                    f"NVD keyword search retries exhausted "
-                                    f"(HTTP {response.status}) for "
-                                    f"{product} {version}"
-                                )
-                            logger.warning(
-                                "NVD keyword fallback was rate limited "
-                                "(HTTP %s); retrying in %ss",
-                                response.status,
-                                wait_time,
-                            )
-                            await asyncio.sleep(wait_time)
-                            delay *= 2
-                            continue
-                        if response.status != 200:
-                            raise NVDLookupError(
-                                f"NVD keyword search failed with HTTP "
-                                f"{response.status} for {product} {version}"
-                            )
-                        data = await response.json()
-                        successful_requests += 1
-                        matched_count = 0
-                        for item in data.get('vulnerabilities', []):
-                            cve = item.get('cve', {})
-                            configurations = cve.get('configurations')
-                            if configurations and self._matches_vulnerable_cpe(
-                                cve, vendor, product_variants, version
-                            ):
-                                add_cve(item, 'nvd_keyword_cpe_match')
-                                matched_count += 1
-                        logger.info(
-                            "NVD keyword fallback for %s %s returned %s records; "
-                            "%s matched the product/version configuration",
-                            product,
-                            version,
-                            len(data.get('vulnerabilities', [])),
-                            matched_count,
-                        )
-                        vulnerabilities = data.get('vulnerabilities', [])
-                        total_results = int(
-                            data.get('totalResults', len(vulnerabilities))
-                        )
-                        next_start = page_start + len(vulnerabilities)
-                        if vulnerabilities and next_start < total_results:
-                            page_start = next_start
-                            continue
-                        break
-                except NVDLookupError:
-                    raise
-                except Exception as exc:
-                    logger.error("Error querying NVD keyword fallback: %s", exc)
-                    retry_count += 1
-                    if retry_count < self.max_retries:
-                        await asyncio.sleep(delay)
-                        delay *= 2
-                    else:
-                        raise NVDLookupError(
-                            f"NVD keyword fallback failed after "
-                            f"{self.max_retries} attempts for "
-                            f"{product} {version}: {exc}"
-                        ) from exc
-            retry_count = 0
+            start_index = 0
+            while True:
+                if start_index:
+                    params['startIndex'] = start_index
+                data = await self._nvd_get(
+                    self.nvd_base_url, params, allow_404=True
+                )
+                successful_requests += 1
 
-        if requests and not successful_requests:
+                vulnerabilities = data.get('vulnerabilities', []) or []
+                matched_count = 0
+                for item in vulnerabilities:
+                    cve = item.get('cve', {})
+                    if self._matches_targets(cve, allowed, version):
+                        if self._add_cve(
+                            found_cves, item, 'nvd_exact_cpe_match'
+                        ):
+                            matched_count += 1
+
+                total_results = int(
+                    data.get('totalResults', len(vulnerabilities))
+                )
+                next_start = start_index + len(vulnerabilities)
+                logger.debug(
+                    "NVD returned %s records for %s (%s matched) "
+                    "[start=%s, total=%s]",
+                    len(vulnerabilities),
+                    cpe_name,
+                    matched_count,
+                    start_index,
+                    total_results,
+                )
+                if not vulnerabilities or next_start >= total_results:
+                    break
+                start_index = next_start
+
+        if cpe_queries and not successful_requests:
             raise NVDLookupError(
-                f"NVD returned no successful responses for "
-                f"{vendor}:{product}:{version}"
+                f"NVD returned no successful responses for {version} "
+                f"({', '.join(cpe_queries)})"
             )
+
         return list(found_cves.values())
 
     def _extract_cvss_data(self, metrics: Dict) -> Dict:
-        cvss_data = {}
-        
-        
-        if 'cvssMetricV31' in metrics and metrics['cvssMetricV31']:
-            metric = metrics['cvssMetricV31'][0]
-            cvss_data = {
-                'version': '3.1',
-                'score': metric.get('cvssData', {}).get('baseScore'),
-                'severity': metric.get('cvssData', {}).get('baseSeverity'),
-                'vector': metric.get('cvssData', {}).get('vectorString')
+        metrics = metrics or {}
+        metric_keys = (
+            ('cvssMetricV40', '4.0'),
+            ('cvssMetricV31', '3.1'),
+            ('cvssMetricV30', '3.0'),
+            ('cvssMetricV2', '2.0'),
+        )
+
+        def metric_rank(metric: Dict) -> Tuple[int, int, float]:
+            metric_type = str(metric.get('type') or '').casefold()
+            source = str(metric.get('source') or '').casefold()
+            cvss_data = metric.get('cvssData') or {}
+            try:
+                score = float(cvss_data.get('baseScore') or 0)
+            except (TypeError, ValueError):
+                score = 0.0
+            primary = 1 if metric_type == 'primary' else 0
+            nvd_source = 1 if 'nvd.nist.gov' in source else 0
+            return primary, nvd_source, score
+
+        for key, version in metric_keys:
+            entries = [m for m in (metrics.get(key) or []) if isinstance(m, dict)]
+            if not entries:
+                continue
+            metric = max(entries, key=metric_rank)
+            cvss_data = metric.get('cvssData') or {}
+            return {
+                'version': version,
+                'score': cvss_data.get('baseScore'),
+                'severity': (
+                    cvss_data.get('baseSeverity')
+                    or metric.get('baseSeverity')
+                ),
+                'vector': cvss_data.get('vectorString'),
             }
-        
-        elif 'cvssMetricV30' in metrics and metrics['cvssMetricV30']:
-            metric = metrics['cvssMetricV30'][0]
-            cvss_data = {
-                'version': '3.0',
-                'score': metric.get('cvssData', {}).get('baseScore'),
-                'severity': metric.get('cvssData', {}).get('baseSeverity'),
-                'vector': metric.get('cvssData', {}).get('vectorString')
-            }
-        
-        elif 'cvssMetricV2' in metrics and metrics['cvssMetricV2']:
-            metric = metrics['cvssMetricV2'][0]
-            cvss_data = {
-                'version': '2.0',
-                'score': metric.get('cvssData', {}).get('baseScore'),
-                'severity': metric.get('cvssData', {}).get('baseSeverity') or metric.get('baseSeverity'),
-                'vector': metric.get('cvssData', {}).get('vectorString')
-            }
-        
-        return cvss_data
+
+        return {}
 
     def _map_vendor(self, technology_name: str) -> Optional[str]:
-        name_lower = technology_name.lower().replace(' ', '_').replace('.', '').replace('-', '_')
-        
-        normalized_mapping = {
-            key.lower().replace(' ', '_').replace('.', '').replace('-', '_'): value
-            for key, value in self.vendor_mapping.items()
-        }
-        if name_lower in normalized_mapping:
-            return normalized_mapping[name_lower]
-        return None
+        name_key = self._normalize_cpe_name(technology_name)
+        normalized_mapping = getattr(self, '_normalized_vendor_mapping', None)
+        if normalized_mapping is None:
+            normalized_mapping = {
+                self._normalize_cpe_name(key): value
+                for key, value in self.vendor_mapping.items()
+            }
+            self._normalized_vendor_mapping = normalized_mapping
+        return normalized_mapping.get(name_key)
 
     async def check_cves_batch(self, technologies: List[Tuple[str, str]]) -> Dict[str, List[Dict]]:
         results = CVECheckResults()
@@ -721,7 +1229,7 @@ class CVEChecker:
 
         for name, version in unique_technologies:
             cache_key = (
-                f"{name.strip().casefold()}|{version.strip().casefold()}"
+                f"v2|{name.strip().casefold()}|{version.strip().casefold()}"
             )
             try:
                 cves = await self._get_or_start_lookup(cache_key, name, version)
