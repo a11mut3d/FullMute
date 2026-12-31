@@ -4,7 +4,7 @@ import ssl
 import re
 import logging
 from typing import Dict, List, Optional, Tuple, Any
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from fullmute.utils.logger import setup_logger
 from fullmute.utils.cve_checker import CVEChecker
 from fullmute.utils.searchsploit import search_sploit_batch
@@ -132,60 +132,54 @@ PORT_SERVICE_MAP = {
 
 SERVICE_PATTERNS = {
     'ftp': [
-        rb'220 ([^\r\n]+)',  
-        rb'FTP server \(Version ([^\)]+)\)',
+        rb'vsftpd[ _/-]?(\d+(?:\.\d+)+)',
+        rb'proftpd[ _/-]?(\d+(?:\.\d+)+)',
+        rb'pure-ftpd[ _/-]?(\d+(?:\.\d+)+)',
+        rb'filezilla(?: server)?[ _/-]?(\d+(?:\.\d+)+)',
     ],
     'ssh': [
-        rb'SSH-([\d\.]+)',
-        rb'SSH-2\.0-([^\s]+)',
+        rb'openssh[_/-]?(\d+(?:\.\d+)+(?:p\d+)?)',
+        rb'dropbear[_/-]?(\d+(?:\.\d+)+)',
+        rb'libssh[_/-]?(\d+(?:\.\d+)+)',
     ],
     'smtp': [
-        rb'220 ([^\r\n]+)',
-        rb'ESMTP ([^\r\n]+)',
+        rb'exim[ _/-]?(\d+(?:\.\d+)+)',
+        rb'sendmail[ _/-]?(\d+(?:\.\d+)+)',
+        rb'opensmtpd[ _/-]?(\d+(?:\.\d+)+(?:p\d+)?)',
     ],
     'http': [
-        rb'Server: ([^\r\n]+)',
-        rb'X-Powered-By: ([^\r\n]+)',
+        rb'server:\s*(?:nginx|apache|openresty)[/ _-]?v?(\d+(?:\.\d+)+)',
+        rb'x-powered-by:\s*php[/ _-]?v?(\d+(?:\.\d+)+)',
     ],
     'https': [
-        rb'Server: ([^\r\n]+)',
-        rb'X-Powered-By: ([^\r\n]+)',
+        rb'server:\s*(?:nginx|apache|openresty)[/ _-]?v?(\d+(?:\.\d+)+)',
+        rb'x-powered-by:\s*php[/ _-]?v?(\d+(?:\.\d+)+)',
+    ],
+    'http-proxy': [
+        rb'server:\s*(?:nginx|apache|openresty)[/ _-]?v?(\d+(?:\.\d+)+)',
+        rb'x-powered-by:\s*php[/ _-]?v?(\d+(?:\.\d+)+)',
     ],
     'mysql': [
-        rb'\x00\x00\x00.*?MySQL ([\d\.]+)',
-        rb'MariaDB ([\d\.]+)',
+        rb'mysql[ _/-]?(\d+(?:\.\d+)+)',
+        rb'mariadb[ _/-]?(\d+(?:\.\d+)+)',
     ],
     'postgresql': [
-        rb'PostgreSQL ([\d\.]+)',
+        rb'postgresql[ _/-]?(?:version[ _-]?)?(\d+(?:\.\d+)+)',
     ],
     'mssql': [
-        rb'SQL Server ([^\r\n]+)',
-    ],
-    'oracle': [
-        rb'Oracle.*?([0-9\.]+)',
+        rb'(?:microsoft[ _-]+)?sql[ _-]+server[ _/-]?(\d+(?:\.\d+)+)',
     ],
     'smb': [
-        rb'Samba ([\d\.]+)',
-        rb'Windows ([^\r\n]+)',
+        rb'samba[ _/-]?(\d+(?:\.\d+)+)',
     ],
-    'rdp': [
-        rb'Cookie: ([^\r\n]+)',
-    ],
+    'rdp': [],
     'vnc': [
-        rb'RFB ([\d\.]+)',
+        rb'RFB\s+(\d+\.\d+)',
     ],
-    'telnet': [
-        rb'([^\r\n]+login)',
-    ],
-    'dns': [
-        rb'DNS',
-    ],
-    'pop3': [
-        rb'\+OK ([^\r\n]+)',
-    ],
-    'imap': [
-        rb'\* OK ([^\r\n]+)',
-    ],
+    'telnet': [],
+    'dns': [],
+    'pop3': [],
+    'imap': [],
 }
 
 
@@ -201,6 +195,7 @@ class PortScanResult:
     product: str
     cves: List[Dict]
     exploits: List[Dict]
+    default_credentials: List[Dict] = field(default_factory=list)
 
 
 class PortScanner:
@@ -450,102 +445,327 @@ class PortScanner:
         
         return banner, service_info
     
+    VERSION_RE = re.compile(
+        r'\d+(?:\.\d+)+(?:[A-Za-z0-9.+~_-]*)?'
+    )
+
+    @classmethod
+    def _clean_banner_version(cls, value: Any) -> str:
+        if isinstance(value, bytes):
+            value = value.decode('utf-8', errors='ignore')
+        if value is None:
+            return ''
+        text = str(value).strip()
+        if not text:
+            return ''
+        match = cls.VERSION_RE.search(text)
+        if not match:
+            return ''
+        version = match.group(0).strip('.-_')
+        if not re.fullmatch(
+            r'\d+(?:\.\d+)+(?:[A-Za-z0-9.+~_-]*)?', version
+        ):
+            return ''
+        return version
+
+    @staticmethod
+    def _match_known_product(text: str, definitions) -> tuple:
+        fallback = None
+        for product, pattern in definitions:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if not match:
+                continue
+            version = ''
+            if match.groups():
+                version = PortScanner._clean_banner_version(match.group(1))
+            if version:
+                return product, version
+            if fallback is None:
+                fallback = (product, '')
+        return fallback if fallback else ('', '')
+
+    def _parse_ssh_banner(self, text: str) -> Dict[str, str]:
+        result = {'service': 'ssh', 'version': '', 'product': ''}
+        match = re.search(r'SSH-\d+(?:\.\d+)?-([^\s\r\n]+)', text, re.IGNORECASE)
+        if not match:
+            result['product'] = 'ssh'
+            return result
+        server = match.group(1).strip()
+        known = (
+            ('openssh', r'\bopenssh(?:[_-]?for[_-]?windows)?[_/-]?\s*v?(\d+(?:\.\d+)*(?:p\d+)?)'),
+            ('dropbear', r'\bdropbear(?:[_-]?ssh)?[_/-]?\s*v?(\d+(?:\.\d+)+(?:[A-Za-z0-9.-]*)?)'),
+            ('libssh', r'\blibssh[_/-]?\s*v?(\d+(?:\.\d+)+(?:[A-Za-z0-9.-]*)?)'),
+            ('sun_ssh', r'\bsun[_-]?ssh[_/-]?\s*v?(\d+(?:\.\d+)+)?'),
+        )
+        product, version = self._match_known_product(server, known)
+        if product:
+            result['product'] = product
+            result['version'] = version
+            return result
+
+        generic = re.match(
+            r'^([A-Za-z][A-Za-z0-9_.]*?)[_-]?v?(\d+(?:\.\d+)+(?:[A-Za-z]\d+)?)$',
+            server,
+        )
+        if generic:
+            result['product'] = re.sub(
+                r'[^a-z0-9]+', '-', generic.group(1).lower()
+            ).strip('-')
+            result['version'] = self._clean_banner_version(generic.group(2))
+            return result
+
+        result['product'] = 'ssh'
+        return result
+
+    @staticmethod
+    def _extract_http_headers(text: str) -> Dict[str, str]:
+        headers: Dict[str, str] = {}
+        for line in (text or '').splitlines():
+            if not line.strip():
+                if headers:
+                    break
+                continue
+            if line.lstrip().upper().startswith('HTTP/'):
+                continue
+            match = re.match(r'^\s*([A-Za-z0-9-]+)\s*:\s*(.*?)\s*$', line)
+            if not match:
+                continue
+            name = match.group(1).casefold()
+            value = match.group(2).strip()
+            if name in headers and value:
+                headers[name] = f"{headers[name]}, {value}"
+            elif value:
+                headers[name] = value
+        return headers
+
+    def _parse_http_banner(self, text: str, service: str) -> Dict[str, str]:
+        result = {'service': service, 'version': '', 'product': ''}
+        headers = self._extract_http_headers(text)
+        server_value = headers.get('server', '')
+        powered_value = headers.get('x-powered-by', '')
+
+        server_products = (
+            ('openresty', r'\bopenresty\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('nginx', r'\bnginx\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('tomcat', r'\bapache-coyote\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('microsoft-iis', r'\bmicrosoft-iis\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('litespeed', r'\blitespeed\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('caddy', r'\bcaddy\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('gunicorn', r'\bgunicorn\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('werkzeug', r'\bwerkzeug\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('uvicorn', r'\buvicorn\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('jetty', r'\bjetty\b(?:\(([0-9]+(?:\.[0-9]+)+)[^)]*\))?'),
+            ('tomcat', r'\btomcat\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('apache', r'\bapache\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('lighttpd', r'\blighttpd\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('traefik', r'\btraefik\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('haproxy', r'\bhaproxy\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('varnish', r'\bvarnish\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('envoy', r'\benvoy\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('kestrel', r'\bkestrel\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('cowboy', r'\bcowboy\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('cloudflare', r'\bcloudflare\b'),
+        )
+        powered_products = (
+            ('php', r'\bphp\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('asp.net', r'\basp\.net\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('express', r'\bexpress\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('node.js', r'\bnode(?:\.js)?\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('django', r'\bdjango\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+            ('servlet', r'\bservlet\b(?:[/\s_-]*v?(\d+(?:\.\d+)+))?'),
+        )
+
+        fallback = ('', '')
+        for value, definitions in (
+            (server_value, server_products),
+            (powered_value, powered_products),
+        ):
+            if not value:
+                continue
+            product, version = self._match_known_product(value, definitions)
+            if product and version:
+                result['product'] = product
+                result['version'] = version
+                return result
+            if product and not fallback[0]:
+                fallback = (product, version)
+
+        if fallback[0]:
+            result['product'] = fallback[0]
+            result['version'] = fallback[1]
+        return result
+
+    def _parse_mysql_banner(
+        self, banner_bytes: bytes, text: str
+    ) -> Dict[str, str]:
+        result = {'service': 'mysql', 'version': '', 'product': ''}
+        server_version = ''
+        version_offset = None
+        if len(banner_bytes) >= 5 and banner_bytes[4] == 0x0A:
+            version_offset = 5
+        elif banner_bytes and banner_bytes[0] == 0x0A:
+            # Tolerate callers that pass the payload without the 3-byte
+            # packet length prefix.
+            version_offset = 1
+        if version_offset is not None:
+            raw_version = banner_bytes[version_offset:].split(b'\x00', 1)[0]
+            server_version = raw_version.decode('latin-1', errors='ignore').strip()
+        combined = f"{server_version}\n{text}"
+
+        maria_match = re.search(
+            r'(?:(?:5\.5\.5)[-])?(\d+\.\d+\.\d+(?:[.-][A-Za-z0-9+~]+)*)-MariaDB',
+            combined,
+            re.IGNORECASE,
+        )
+        if maria_match:
+            result['product'] = 'mariadb'
+            result['version'] = self._clean_banner_version(maria_match.group(1))
+            return result
+        maria_literal = re.search(
+            r'MariaDB[/\s_-]*v?(\d+\.\d+(?:\.\d+)*)',
+            combined,
+            re.IGNORECASE,
+        )
+        if maria_literal:
+            result['product'] = 'mariadb'
+            result['version'] = self._clean_banner_version(maria_literal.group(1))
+            return result
+        if 'mariadb' in combined.casefold():
+            result['product'] = 'mariadb'
+            return result
+
+        mysql_literal = re.search(
+            r'MySQL[/\s_-]*v?(\d+\.\d+(?:\.\d+)*)',
+            combined,
+            re.IGNORECASE,
+        )
+        if mysql_literal:
+            result['product'] = 'mysql'
+            result['version'] = self._clean_banner_version(mysql_literal.group(1))
+            return result
+
+        if server_version:
+            version_match = re.search(r'\d+\.\d+(?:\.\d+)*', server_version)
+            if version_match:
+                result['product'] = 'mysql'
+                result['version'] = self._clean_banner_version(version_match.group(0))
+                return result
+
+        if 'mysql' in combined.casefold():
+            result['product'] = 'mysql'
+        return result
+
+    def _parse_ftp_banner(self, text: str) -> Dict[str, str]:
+        result = {'service': 'ftp', 'version': '', 'product': ''}
+        products = (
+            ('vsftpd', r'\bvsftpd\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('proftpd', r'\bproftpd\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('pure-ftpd', r'\bpure-ftpd\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('filezilla', r'\bfilezilla\b(?:[ _-]+server)?(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('microsoft-ftp', r'\bmicrosoft ftp service\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+        )
+        product, version = self._match_known_product(text, products)
+        if product:
+            result['product'] = product
+            result['version'] = version
+        return result
+
+    def _parse_smtp_banner(self, text: str) -> Dict[str, str]:
+        result = {'service': 'smtp', 'version': '', 'product': ''}
+        products = (
+            ('exim', r'\bexim\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('sendmail', r'\bsendmail\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('opensmtpd', r'\bopensmtpd\b(?:[ _/-]*v?(\d+(?:\.\d+)+(?:p\d+)?))?'),
+            ('postfix', r'\bpostfix\b(?:[ _/-]*v?(\d+(?:\.\d+)+))?'),
+            ('microsoft-smtp', r'\bmicrosoft\b[^\r\n]*\bsmtp\b'),
+            ('exchange', r'\bmicrosoft exchange\b'),
+        )
+        product, version = self._match_known_product(text, products)
+        if product:
+            result['product'] = product
+            result['version'] = version
+        return result
+
     def _parse_banner(
-        self, 
-        service: str, 
+        self,
+        service: str,
         banner_bytes: bytes
     ) -> Dict[str, str]:
-        result = {'service': service, 'version': '', 'product': ''}
         banner_text = banner_bytes.decode('utf-8', errors='ignore')
 
         if service == 'ssh':
-            match = re.search(r'SSH-\d+\.\d+-([^\s\r\n]+)', banner_text, re.IGNORECASE)
-            if match:
-                server = match.group(1)
-                version_match = re.search(r'openssh[_/-]?([\d.]+)', server, re.IGNORECASE)
-                if version_match:
-                    result['product'] = 'openssh'
-                    result['version'] = version_match.group(1)
-                else:
-                    result['product'] = 'ssh'
-                    result['version'] = server
-                return result
+            return self._parse_ssh_banner(banner_text)
 
         if service in {'http', 'https', 'http-proxy'}:
-            header_match = re.search(
-                r'(?:^|\n)(?:server|x-powered-by):\s*([^\r\n]+)',
-                banner_text,
-                re.IGNORECASE,
-            )
-            server_text = header_match.group(1).strip() if header_match else banner_text
-            product_match = re.search(
-                r'(nginx|apache(?:\s+httpd)?|openresty|microsoft[- ]iis|litespeed|caddy)'
-                r'[/\s_-]*v?([\d][\w.-]*)',
-                server_text,
-                re.IGNORECASE,
-            )
-            if product_match:
-                product = product_match.group(1).lower().replace(' ', '-')
-                if product == 'apache-httpd':
-                    product = 'apache'
-                elif product == 'microsoft-iis':
-                    product = 'microsoft-iis'
-                result['product'] = product
-                result['version'] = product_match.group(2)
-                return result
-            php_match = re.search(r'php[/\s_-]*([\d][\w.-]*)', server_text, re.IGNORECASE)
-            if php_match:
-                result['product'] = 'php'
-                result['version'] = php_match.group(1)
-                return result
+            return self._parse_http_banner(banner_text, service)
 
         if service == 'ftp':
-            product_match = re.search(
-                r'\b(vsftpd|proftpd)[/\s_-]*([\d][\w.-]*)',
+            return self._parse_ftp_banner(banner_text)
+
+        if service == 'smtp':
+            return self._parse_smtp_banner(banner_text)
+
+        if service == 'mysql':
+            return self._parse_mysql_banner(banner_bytes, banner_text)
+
+        if service == 'postgresql':
+            result = {'service': service, 'version': '', 'product': ''}
+            match = re.search(
+                r'PostgreSQL[ _/-]*(?:version[ _-]*)?(\d+(?:\.\d+)+)',
                 banner_text,
                 re.IGNORECASE,
             )
-            if product_match:
-                result['product'] = product_match.group(1).lower()
-                result['version'] = product_match.group(2)
-                return result
-        
+            if match:
+                result['product'] = 'postgresql'
+                result['version'] = self._clean_banner_version(match.group(1))
+            elif re.search(r'\bPostgreSQL\b', banner_text, re.IGNORECASE):
+                result['product'] = 'postgresql'
+            return result
+
+        if service == 'smb':
+            result = {'service': service, 'version': '', 'product': ''}
+            match = re.search(
+                r'\bSamba\b[ _/-]*v?(\d+(?:\.\d+)+)',
+                banner_text,
+                re.IGNORECASE,
+            )
+            if match:
+                result['product'] = 'samba'
+                result['version'] = self._clean_banner_version(match.group(1))
+            return result
+
+        if service == 'vnc':
+            result = {'service': service, 'version': '', 'product': ''}
+            match = re.search(r'RFB\s+(\d+\.\d+)', banner_text, re.IGNORECASE)
+            if match:
+                result['product'] = 'vnc'
+                result['version'] = self._clean_banner_version(match.group(1))
+            return result
+
+        result = {'service': service, 'version': '', 'product': ''}
         patterns = SERVICE_PATTERNS.get(service, [])
-        
         for pattern in patterns:
             try:
                 match = re.search(pattern, banner_bytes, re.IGNORECASE)
-                if match:
-                    version = match.group(1).decode('utf-8', errors='ignore')
-                    version = version.strip()
-                    
-                    
-                    version = re.sub(r'[^\d\.a-zA-Z]', ' ', version)
-                    version = version.strip()
-                    
-                    result['version'] = version
-                    
-                    
-                    if service == 'ssh':
-                        result['product'] = 'openssh'
-                    elif service == 'ftp':
-                        if 'vsftpd' in version.lower():
-                            result['product'] = 'vsftpd'
-                        elif 'proftpd' in version.lower():
-                            result['product'] = 'proftpd'
-                    elif service == 'mysql':
-                        result['product'] = 'mysql'
-                    elif service == 'postgresql':
-                        result['product'] = 'postgresql'
-                    
-                    logger.debug(f"Detected {service} version: {version}")
-                    break
-                    
+                if not match:
+                    continue
+                version = self._clean_banner_version(match.group(1))
+                if not version:
+                    continue
+                result['version'] = version
+                if service == 'mssql':
+                    result['product'] = 'microsoft-sql-server'
+                elif service == 'mysql':
+                    result['product'] = 'mysql'
+                elif service == 'postgresql':
+                    result['product'] = 'postgresql'
+                logger.debug(f"Detected {service} version: {version}")
+                break
             except Exception as e:
                 logger.debug(f"Pattern match error: {e}")
-        
+
         return result
-    
+
     async def scan_host(
         self,
         host: str,
@@ -608,6 +828,8 @@ class PortScanner:
         cve_cache_ttl: int = 86400,
         negative_cve_cache_ttl: int = 21600,
         exploit_cache_ttl: int = 86400,
+        sploitus_enabled: bool = True,
+        sploitus_timeout: float = 20.0,
     ) -> List[PortScanResult]:
         
         scan_target = host
@@ -692,6 +914,8 @@ class PortScanner:
                         cve_ids,
                         cache_db_path,
                         exploit_cache_ttl,
+                        sploitus_enabled,
+                        sploitus_timeout,
                     )
                     result.exploits = [
                         {'cve_id': cve_id, 'exploits': exps}
@@ -740,6 +964,8 @@ async def scan_ports_with_cves(
     search_exploits: bool = False,
     resolve_domain: bool = True,
     cache_db_path: str = None,
+    sploitus_enabled: bool = True,
+    sploitus_timeout: float = 20.0,
 ) -> List[Dict]:
 
     scanner = PortScanner(timeout=timeout)
@@ -749,5 +975,7 @@ async def scan_ports_with_cves(
         nvd_api_key=nvd_api_key,
         search_exploits=search_exploits,
         cache_db_path=cache_db_path,
+        sploitus_enabled=sploitus_enabled,
+        sploitus_timeout=sploitus_timeout,
     )
     return [asdict(r) for r in results]

@@ -18,10 +18,10 @@ SSH_DEFAULT_CREDS = [
     
     ('root', 'root', 'Default root/root'),
     ('root', 'password', 'Common root password'),
+    ('admin', 'admin', 'Default admin/admin'),
     ('root', 'admin', 'Admin root password'),
     ('root', '123456', 'Weak root password'),
     ('root', 'raspberry', 'Raspberry Pi default'),
-    ('admin', 'admin', 'Default admin/admin'),
     ('admin', 'password', 'Common admin password'),
     ('admin', '123456', 'Weak admin password'),
     ('user', 'user', 'Default user/user'),
@@ -37,6 +37,10 @@ SSH_DEFAULT_CREDS = [
     ('support', 'support', 'Support account default'),
     ('guest', 'guest', 'Guest account default'),
 ]
+
+
+def _mask_password(password: str) -> str:
+    return "*" * min(len(str(password or "")), 8)
 
 
 @dataclass
@@ -74,12 +78,17 @@ class SSHCredentialsChecker:
             async with semaphore:
                 result = await self._test_single_credential(host, port, username, password)
                 result.description = description
-                
+                masked = _mask_password(password)
+
                 if result.success:
-                    logger.warning(f"SUCCESS: SSH login {host}:{port} - {username}:{password}")
+                    logger.warning(
+                        f"SUCCESS: SSH login {host}:{port} - {username}:{masked}"
+                    )
                     results.append(result)
                 else:
-                    logger.debug(f"Failed: {username}:{password} - {result.error}")
+                    logger.debug(
+                        f"Failed: {username}:{masked} - {result.error}"
+                    )
         
         
         tasks = [
@@ -141,7 +150,7 @@ class SSHCredentialsChecker:
                 error_type = type(error).__name__
                 
                 if isinstance(error, paramiko.AuthenticationException):
-                    logger.debug(f"SSH auth failed for {host}:{port} - {username}:{password}")
+                    logger.debug(f"SSH auth failed for {host}:{port} - {username}:{_mask_password(password)}")
                     return SSHCredentialResult(
                         username=username,
                         password=password,
@@ -150,7 +159,7 @@ class SSHCredentialsChecker:
                         error='Authentication failed'
                     )
                 elif isinstance(error, paramiko.SSHException):
-                    logger.debug(f"SSH error for {host}:{port} - {username}:{password}: {error_str}")
+                    logger.debug(f"SSH error for {host}:{port} - {username}:{_mask_password(password)}: {error_str}")
                     return SSHCredentialResult(
                         username=username,
                         password=password,
@@ -159,7 +168,7 @@ class SSHCredentialsChecker:
                         error=f'SSH error: {error_str}'
                     )
                 elif isinstance(error, (TimeoutError, asyncio.TimeoutError, socket.timeout)):
-                    logger.debug(f"SSH timeout for {host}:{port} - {username}:{password}")
+                    logger.debug(f"SSH timeout for {host}:{port} - {username}:{_mask_password(password)}")
                     return SSHCredentialResult(
                         username=username,
                         password=password,
@@ -168,7 +177,7 @@ class SSHCredentialsChecker:
                         error='Connection timeout'
                     )
                 else:
-                    logger.debug(f"SSH unexpected error for {host}:{port} - {username}:{password}: {error_type}: {error_str}")
+                    logger.debug(f"SSH unexpected error for {host}:{port} - {username}:{_mask_password(password)}: {error_type}: {error_str}")
                     return SSHCredentialResult(
                         username=username,
                         password=password,
@@ -179,7 +188,7 @@ class SSHCredentialsChecker:
 
         except Exception as e:
             
-            logger.debug(f"SSH outer exception for {host}:{port} - {username}:{password}: {type(e).__name__}: {e}")
+            logger.debug(f"SSH outer exception for {host}:{port} - {username}:{_mask_password(password)}: {type(e).__name__}: {e}")
             return SSHCredentialResult(
                 username=username,
                 password=password,
@@ -210,13 +219,19 @@ async def test_ssh_credentials(
     results = await checker.test_credentials(host, port, test_default_credentials)
     
     
+    login_url = f"ssh://{host}:{port}"
+    detection_reason = "SSH login accepted with default credentials"
     return [
         {
             'username': r.username,
             'password': r.password,
             'description': r.description,
             'service': 'ssh',
-            'port': port
+            'port': port,
+            'url': login_url,
+            'login_url': login_url,
+            'reason': detection_reason,
+            'detection_reason': detection_reason,
         }
         for r in results if r.success
     ]
