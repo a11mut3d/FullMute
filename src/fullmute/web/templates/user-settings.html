@@ -147,6 +147,146 @@
                                 </div>
                             </div>
 
+                            <!-- AI-Assisted Analysis -->
+                            <div class="border-t border-dark-border pt-6">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex-1">
+                                        <h4 class="text-md font-semibold text-gray-300">
+                                            <i class="fas fa-robot text-primary-400 mr-2"></i>
+                                            AI-Assisted Analysis
+                                        </h4>
+                                        <p class="text-xs text-gray-400 mt-1">
+                                            Optional. The model triages stored results and writes the report summary.
+                                            It never executes exploits and never receives raw secrets.
+                                        </p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer ml-4">
+                                        <input type="checkbox" x-model="settings.ai_enabled" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-dark-bg peer-focus:ring-2 peer-focus:ring-primary-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                                    </label>
+                                </div>
+
+                                <div x-show="settings.ai_enabled" x-transition class="mt-4 space-y-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-300 mb-2">API Base URL</label>
+                                            <input
+                                                type="text"
+                                                x-model="settings.ai_base_url"
+                                                placeholder="https://api.openai.com/v1"
+                                                class="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg focus:ring-2 focus:ring-primary-500 text-sm font-mono"
+                                            >
+                                            <p class="text-xs text-gray-500 mt-1">
+                                                OpenAI-compatible or Anthropic (<span class="font-mono">/v1/messages</span>) endpoint.
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-300 mb-2">Model</label>
+                                            <input
+                                                type="text"
+                                                x-model="settings.ai_model"
+                                                placeholder="gpt-4o-mini"
+                                                class="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg focus:ring-2 focus:ring-primary-500 text-sm font-mono"
+                                            >
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-300 mb-2">
+                                            <i class="fas fa-key text-primary-400 mr-2"></i>AI API Key
+                                        </label>
+                                        <div class="flex gap-4">
+                                            <div class="flex-1">
+                                                <input
+                                                    :type="showAiKey ? 'text' : 'password'"
+                                                    x-model="settings.ai_api_key"
+                                                    placeholder="Enter API key (stored only on save)"
+                                                    class="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
+                                                >
+                                            </div>
+                                            <button type="button" @click="showAiKey = !showAiKey" class="px-4 py-2 bg-dark-bg border border-dark-border rounded-lg hover:border-primary-500">
+                                                <i :class="showAiKey ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                                            </button>
+                                            <button type="button" @click="clearAiKey" class="px-4 py-2 bg-red-600/20 border border-red-600 rounded-lg hover:bg-red-600/30 text-red-400">
+                                                <i class="fas fa-trash mr-2"></i>Clear
+                                            </button>
+                                        </div>
+                                        <div x-show="settings.ai_api_key_set" class="mt-2 text-sm text-green-400">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            API key configured (<span x-text="settings.ai_api_key_prefix"></span>)
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-2">
+                                            The key is write-only in the UI. Local models may not require a key.
+                                            Environment variables <span class="font-mono">FULLMUTE_AI_*</span> override these settings.
+                                        </p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-300 mb-2">Request timeout (seconds)</label>
+                                            <input type="number" min="5" max="600" x-model.number="settings.ai_timeout"
+                                                   class="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg focus:ring-2 focus:ring-primary-500 text-sm">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-300 mb-2">Max additional GET requests</label>
+                                            <input type="number" min="1" max="20" x-model.number="settings.ai_max_requests"
+                                                   class="w-full px-4 py-2 bg-dark-bg border border-dark-border rounded-lg focus:ring-2 focus:ring-primary-500 text-sm">
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-2">
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">Sensitive artifact analysis</span>
+                                                <p class="text-xs text-gray-400">Analyse exposed .git, configs, backups, and secrets offline.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_artifact_analysis" class="rounded">
+                                        </div>
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">AI exploit triage</span>
+                                                <p class="text-xs text-gray-400">Assess applicability and required inputs. Execution is always denied.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_exploit_triage" class="rounded">
+                                        </div>
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">Run automatically after scans</span>
+                                                <p class="text-xs text-gray-400">Analyse each completed scan without a manual button press.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_auto_analyze" class="rounded">
+                                        </div>
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">Allow constrained extra requests</span>
+                                                <p class="text-xs text-gray-400">Same-origin GET probes only, capped by the request limit above.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_allow_additional_requests" class="rounded">
+                                        </div>
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">AI help for Cloudflare challenges</span>
+                                                <p class="text-xs text-gray-400">AI may only choose safe retries (headers, browser, wait). Never cookies or credentials.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_cloudflare_assist" class="rounded">
+                                        </div>
+                                        <div class="flex items-center justify-between p-3 bg-dark-bg/50 rounded-lg">
+                                            <div class="flex-1">
+                                                <span class="font-medium">Semgrep static analysis</span>
+                                                <p class="text-xs text-gray-400">Optional extra pass over recovered artifacts when semgrep is installed.</p>
+                                            </div>
+                                            <input type="checkbox" x-model="settings.ai_semgrep_enabled" class="rounded">
+                                        </div>
+                                    </div>
+
+                                    <div class="p-3 bg-amber-900/20 border border-amber-800/40 rounded-lg text-xs text-amber-200">
+                                        <i class="fas fa-shield-halved mr-1"></i>
+                                        AI output is advisory. Public exploit references are never executed; validation is manual and lab-only.
+                                        Secret values are masked before they leave this instance.
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Scan Options -->
                             <div class="border-t border-dark-border pt-6">
                                 <h4 class="text-md font-semibold mb-4 text-gray-300">Scan Options</h4>
@@ -205,7 +345,7 @@
                                             <i class="fas fa-crosshairs text-orange-400 mr-2"></i>
                                             <span class="font-medium">Port Exploit Search</span>
                                         </div>
-                                        <p class="text-xs text-gray-400">Find exploits for port CVEs on Exploit-DB</p>
+                                        <p class="text-xs text-gray-400">Find exploits for port CVEs on Exploit-DB and Sploitus</p>
                                     </div>
                                     <label class="relative inline-flex items-center cursor-pointer">
                                         <input type="checkbox" x-model="settings.port_scan_with_exploits" class="sr-only peer">
@@ -235,7 +375,7 @@
                                             <i class="fas fa-file-code text-yellow-400 mr-2"></i>
                                             <span class="font-medium">Web Exploit Search</span>
                                         </div>
-                                        <p class="text-xs text-gray-400">Find exploits for web CVEs on Exploit-DB</p>
+                                        <p class="text-xs text-gray-400">Find exploits for web CVEs on Exploit-DB and Sploitus</p>
                                     </div>
                                     <label class="relative inline-flex items-center cursor-pointer">
                                         <input type="checkbox" x-model="settings.search_exploits" class="sr-only peer">
@@ -333,9 +473,16 @@ function userSettingsApp() {
             test_default_credentials: false,
             search_exploits: false,
             nuclei_enabled: false, nuclei_binary: 'nuclei',
-            nuclei_templates_path: './nuclei-templates', nuclei_timeout: 120
+            nuclei_templates_path: './nuclei-templates', nuclei_timeout: 120,
+            ai_enabled: false, ai_base_url: '', ai_model: '',
+            ai_api_key: '', ai_api_key_set: false, ai_api_key_prefix: null,
+            ai_artifact_analysis: true, ai_exploit_triage: true,
+            ai_auto_analyze: false, ai_allow_additional_requests: false,
+            ai_cloudflare_assist: false, ai_semgrep_enabled: false,
+            ai_max_requests: 5, ai_timeout: 60
         },
         showNvdKey: false,
+        showAiKey: false,
 
         async init() {
             const userStr = localStorage.getItem('user');
@@ -370,7 +517,21 @@ function userSettingsApp() {
                     nuclei_enabled: data.nuclei_enabled || false,
                     nuclei_binary: data.nuclei_binary || 'nuclei',
                     nuclei_templates_path: data.nuclei_templates_path || './nuclei-templates',
-                    nuclei_timeout: data.nuclei_timeout || 120
+                    nuclei_timeout: data.nuclei_timeout || 120,
+                    ai_enabled: data.ai_enabled || false,
+                    ai_base_url: data.ai_base_url || '',
+                    ai_model: data.ai_model || '',
+                    ai_api_key: '',
+                    ai_api_key_set: data.ai_api_key_set || false,
+                    ai_api_key_prefix: data.ai_api_key_prefix || null,
+                    ai_artifact_analysis: data.ai_artifact_analysis !== false,
+                    ai_exploit_triage: data.ai_exploit_triage !== false,
+                    ai_auto_analyze: data.ai_auto_analyze || false,
+                    ai_allow_additional_requests: data.ai_allow_additional_requests || false,
+                    ai_cloudflare_assist: data.ai_cloudflare_assist || false,
+                    ai_semgrep_enabled: data.ai_semgrep_enabled || false,
+                    ai_max_requests: data.ai_max_requests || 5,
+                    ai_timeout: data.ai_timeout || 60
                 };
             }
         },
@@ -378,7 +539,9 @@ function userSettingsApp() {
         async saveSettings() {
             const token = localStorage.getItem('token');
             const formData = new FormData();
-            formData.append('nvd_api_key', this.settings.nvd_api_key || '');
+            if (this.settings.nvd_api_key) {
+                formData.append('nvd_api_key', this.settings.nvd_api_key);
+            }
             formData.append('proxy_enabled', this.settings.proxy_enabled);
             formData.append('proxy_list', this.settings.proxy_list || '');
             formData.append('nuclei_enabled', this.settings.nuclei_enabled);
@@ -387,6 +550,20 @@ function userSettingsApp() {
             formData.append('port_scan_with_exploits', this.settings.port_scan_with_exploits);
             formData.append('test_default_credentials', this.settings.test_default_credentials);
             formData.append('search_exploits', this.settings.search_exploits);
+            formData.append('ai_enabled', this.settings.ai_enabled);
+            formData.append('ai_base_url', this.settings.ai_base_url || '');
+            formData.append('ai_model', this.settings.ai_model || '');
+            if (this.settings.ai_api_key) {
+                formData.append('ai_api_key', this.settings.ai_api_key);
+            }
+            formData.append('ai_artifact_analysis', this.settings.ai_artifact_analysis);
+            formData.append('ai_exploit_triage', this.settings.ai_exploit_triage);
+            formData.append('ai_auto_analyze', this.settings.ai_auto_analyze);
+            formData.append('ai_allow_additional_requests', this.settings.ai_allow_additional_requests);
+            formData.append('ai_cloudflare_assist', this.settings.ai_cloudflare_assist);
+            formData.append('ai_semgrep_enabled', this.settings.ai_semgrep_enabled);
+            formData.append('ai_max_requests', this.settings.ai_max_requests || 5);
+            formData.append('ai_timeout', this.settings.ai_timeout || 60);
 
             const response = await fetch('/api/settings', {
                 method: 'POST',
@@ -403,13 +580,36 @@ function userSettingsApp() {
             }
         },
 
-        clearNvdKey() {
+        async clearNvdKey() {
             if (!confirm('Clear your NVD API key?')) return;
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/settings/nvd-key', {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                showSuccess('NVD API key cleared');
+                await this.loadSettings();
+            } else {
+                const err = await response.json().catch(() => ({}));
+                showError('Error: ' + (err.detail || 'Failed to clear NVD API key'));
+            }
+        },
 
-            this.settings.nvd_api_key = '';
-            this.settings.nvd_api_key_set = false;
-            this.settings.nvd_api_key_prefix = null;
-            this.saveSettings();
+        async clearAiKey() {
+            if (!confirm('Clear your AI API key?')) return;
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/settings/ai-key', {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                showSuccess('AI API key cleared');
+                await this.loadSettings();
+            } else {
+                const err = await response.json().catch(() => ({}));
+                showError('Error: ' + (err.detail || 'Failed to clear AI API key'));
+            }
         },
 
         logout() {

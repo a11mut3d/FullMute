@@ -358,6 +358,356 @@
                     </div>
                 </div>
                 
+                <!-- AI-Assisted Analysis -->
+                <div class="bg-dark-card rounded-xl p-6 border border-dark-border mb-8">
+                    <div class="flex items-start justify-between mb-4 gap-4">
+                        <div>
+                            <h3 class="text-lg font-semibold">
+                                <i class="fas fa-robot text-primary-400 mr-2"></i>AI-Assisted Analysis
+                            </h3>
+                            <p class="text-xs text-gray-400 mt-1">
+                                Optional advisory triage and evidence report. FullMute never executes exploits;
+                                every validation step is manual and lab-only.
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span x-show="ai.loading" class="text-xs text-primary-300">
+                                <i class="fas fa-circle-notch fa-spin mr-1"></i>Analysing...
+                            </span>
+                            <button
+                                @click="runAiAnalysis"
+                                :disabled="ai.loading || !ai.enabled || !ai.configured || scan.status === 'running'"
+                                class="px-4 py-2 bg-primary-600 hover:bg-primary-500 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                            >
+                                <i class="fas fa-wand-magic-sparkles mr-2"></i>
+                                <span x-text="ai.report ? 'Re-run AI Analysis' : 'Run AI Analysis'"></span>
+                            </button>
+                            <button
+                                x-show="ai.report"
+                                @click="downloadAiReport"
+                                class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors whitespace-nowrap"
+                            >
+                                <i class="fas fa-download mr-2"></i>Markdown
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="ai.error" class="mb-4 p-3 bg-red-900/20 border border-red-800/40 rounded-lg text-sm text-red-300" x-text="ai.error"></div>
+
+                    <div x-show="!ai.enabled" class="p-4 bg-dark-bg rounded-lg text-sm text-gray-400">
+                        AI analysis is disabled.
+                        <a href="/settings" class="text-primary-400 hover:underline">Enable it in Settings</a>
+                        to triage sensitive artifacts, CVEs, and exploit references.
+                    </div>
+
+                    <div x-show="ai.enabled && !ai.configured" class="p-4 bg-amber-900/20 border border-amber-800/40 rounded-lg text-sm text-amber-200">
+                        AI is enabled but the provider is not configured. Set the API base URL, model, and key in
+                        <a href="/settings" class="underline">Settings</a>.
+                    </div>
+
+                    <div x-show="ai.enabled && ai.configured && !ai.report && !ai.loading" class="p-4 bg-dark-bg rounded-lg text-sm text-gray-400">
+                        No AI report yet for this scan. Run the analysis after the scan completes.
+                    </div>
+
+                    <template x-if="ai.report">
+                        <div class="space-y-5">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="px-3 py-1 rounded-full text-xs font-bold border uppercase tracking-wide"
+                                      :class="aiRiskClass(ai.report.summary?.risk_level)"
+                                      x-text="'Risk: ' + (ai.report.summary?.risk_level || 'info')"></span>
+                                <span x-show="ai.report.ai_used" class="px-3 py-1 rounded-full text-xs bg-primary-600/20 text-primary-300 border border-primary-700/40">
+                                    <i class="fas fa-robot mr-1"></i><span x-text="ai.report.model || 'AI'"></span>
+                                </span>
+                                <span x-show="!ai.report.ai_used" class="px-3 py-1 rounded-full text-xs bg-gray-600/20 text-gray-300 border border-gray-700/40">
+                                    Deterministic report (AI unavailable)
+                                </span>
+                                <span class="text-xs text-gray-500" x-text="'Generated: ' + formatDate(ai.report.generated_at)"></span>
+                            </div>
+
+                            <div>
+                                <h4 class="text-base font-semibold mb-1" x-text="ai.report.summary?.headline"></h4>
+                                <p class="text-sm text-gray-300 whitespace-pre-line" x-text="ai.report.summary?.overview"></p>
+                            </div>
+
+                            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                <template x-for="level in ['critical', 'high', 'medium', 'low', 'info']" :key="'sev-' + level">
+                                    <div class="text-center p-3 bg-dark-bg rounded-lg border border-dark-border">
+                                        <p class="text-xl font-bold" :class="aiSeverityText(level)"
+                                           x-text="ai.report.summary?.severity_counts?.[level] || 0"></p>
+                                        <p class="text-xs text-gray-400 mt-1 capitalize" x-text="level"></p>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div x-show="ai.report.summary?.key_risks?.length">
+                                <h4 class="text-sm font-semibold text-gray-300 mb-2">Key Risks</h4>
+                                <div class="space-y-2">
+                                    <template x-for="(risk, index) in ai.report.summary?.key_risks" :key="'risk-' + index">
+                                        <div class="p-3 bg-dark-bg rounded-lg border border-dark-border">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="px-2 py-0.5 rounded text-xs font-bold uppercase border"
+                                                      :class="aiRiskClass(risk.severity)"
+                                                      x-text="risk.severity"></span>
+                                                <span class="text-sm font-medium" x-text="risk.title"></span>
+                                            </div>
+                                            <p class="text-xs text-gray-400" x-text="risk.why"></p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 class="text-sm font-semibold text-gray-300 mb-2">
+                                    Findings (<span x-text="ai.report.findings?.length || 0"></span>)
+                                </h4>
+                                <div class="space-y-2">
+                                    <template x-for="(finding, index) in ai.report.findings" :key="'finding-' + index">
+                                        <details class="bg-dark-bg rounded-lg border border-dark-border p-3">
+                                            <summary class="cursor-pointer flex items-center gap-2 flex-wrap">
+                                                <span class="px-2 py-0.5 rounded text-xs font-bold uppercase border"
+                                                      :class="aiRiskClass(finding.severity)"
+                                                      x-text="finding.severity"></span>
+                                                <span class="text-sm font-medium" x-text="finding.title"></span>
+                                                <span class="text-xs text-gray-500 font-mono" x-text="finding.type"></span>
+                                            </summary>
+                                            <div class="mt-3 space-y-3 text-sm">
+                                                <div>
+                                                    <p class="text-xs uppercase text-gray-500 mb-1">Target</p>
+                                                    <p class="font-mono text-xs text-gray-300 break-all" x-text="finding.target || 'n/a'"></p>
+                                                </div>
+                                                <div x-show="finding.chain">
+                                                    <p class="text-xs uppercase text-gray-500 mb-1">Chain</p>
+                                                    <p class="text-xs text-gray-300">
+                                                        <span x-text="finding.chain?.technology || 'n/a'"></span>
+                                                        <span class="text-gray-500"> → </span>
+                                                        <span x-text="finding.chain?.cve || 'no CVE'"></span>
+                                                        <span class="text-gray-500"> → </span>
+                                                        <span x-text="finding.chain?.exploit || 'no public exploit'"></span>
+                                                        <span class="text-gray-500"> → </span>
+                                                        <span x-text="finding.chain?.validation || 'manual validation'"></span>
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs uppercase text-gray-500 mb-1">Evidence</p>
+                                                    <ul class="list-disc list-inside text-xs text-gray-300 space-y-1">
+                                                        <template x-for="(evidence, eIndex) in (finding.evidence || [])" :key="'ev-' + eIndex">
+                                                            <li x-text="evidence"></li>
+                                                        </template>
+                                                    </ul>
+                                                </div>
+                                                <div x-show="finding.risk">
+                                                    <p class="text-xs uppercase text-gray-500 mb-1">Risk</p>
+                                                    <p class="text-xs text-gray-300" x-text="finding.risk"></p>
+                                                </div>
+                                                <div x-show="finding.remediation?.length">
+                                                    <p class="text-xs uppercase text-gray-500 mb-1">Remediation</p>
+                                                    <ul class="list-disc list-inside text-xs text-gray-300 space-y-1">
+                                                        <template x-for="(step, rIndex) in finding.remediation" :key="'rem-' + rIndex">
+                                                            <li x-text="step"></li>
+                                                        </template>
+                                                    </ul>
+                                                </div>
+                                                <div x-show="finding.ai_note" class="p-2 bg-primary-900/20 border border-primary-800/30 rounded text-xs text-primary-200">
+                                                    <i class="fas fa-robot mr-1"></i><span x-text="finding.ai_note"></span>
+                                                </div>
+                                            </div>
+                                        </details>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div x-show="ai.report.triage?.items?.length">
+                                <h4 class="text-sm font-semibold text-gray-300 mb-2">Exploit Triage</h4>
+                                <p class="text-xs text-amber-300 mb-2">
+                                    <i class="fas fa-ban mr-1"></i>
+                                    Execution is denied. References indicate what to validate manually, not proof of exploitability.
+                                </p>
+                                <div class="space-y-2">
+                                    <template x-for="(item, index) in ai.report.triage?.items" :key="'triage-' + index">
+                                        <div class="p-3 bg-dark-bg rounded-lg border border-dark-border">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span class="font-mono text-xs text-red-300" x-text="item.cve_id"></span>
+                                                <span class="text-xs text-gray-400" x-text="(item.technology || '') + ' ' + (item.version || '')"></span>
+                                                <span class="px-2 py-0.5 rounded text-xs border"
+                                                      :class="aiRiskClass(item.severity)"
+                                                      x-text="item.severity || 'unknown'"></span>
+                                                <span class="text-xs text-gray-400" x-text="'applicability: ' + (item.applicability || 'unknown')"></span>
+                                                <span class="text-xs text-gray-400" x-text="'exploitability: ' + (item.exploitability || 'unknown')"></span>
+                                            </div>
+                                            <p x-show="item.requires_parameters?.length" class="text-xs text-gray-400 mt-1"
+                                               x-text="'Requires: ' + item.requires_parameters.join(', ')"></p>
+                                            <p class="text-xs text-green-400 mt-1"><i class="fas fa-lock mr-1"></i>Execution: denied (lab-only manual validation)</p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div x-show="ai.report.summary?.remediation_plan?.length">
+                                <h4 class="text-sm font-semibold text-gray-300 mb-2">Remediation Plan</h4>
+                                <ol class="list-decimal list-inside text-xs text-gray-300 space-y-1">
+                                    <template x-for="(step, index) in ai.report.summary?.remediation_plan" :key="'plan-' + index">
+                                        <li x-text="step"></li>
+                                    </template>
+                                </ol>
+                            </div>
+
+                            <div x-show="ai.report.injection_flags?.length" class="p-3 bg-amber-900/20 border border-amber-800/40 rounded-lg text-xs text-amber-200">
+                                <i class="fas fa-triangle-exclamation mr-1"></i>
+                                Prompt-injection signals detected in untrusted data and neutralised:
+                                <span class="font-mono" x-text="(ai.report.injection_flags || []).join(', ')"></span>
+                            </div>
+
+                            <details class="bg-dark-bg rounded-lg border border-dark-border p-3">
+                                <summary class="cursor-pointer text-sm font-medium text-gray-300">Raw Markdown report</summary>
+                                <pre class="mt-3 text-xs text-gray-300 whitespace-pre-wrap max-h-96 overflow-y-auto" x-text="ai.report.markdown"></pre>
+                            </details>
+                        </div>
+                    </template>
+
+                    <!-- Sensitive Artifacts & Secrets (owner-only raw values) -->
+                    <div x-show="ai.artifacts.length" class="mt-6 border-t border-dark-border pt-5">
+                        <div class="mb-3">
+                            <h4 class="text-sm font-semibold text-gray-300">
+                                <i class="fas fa-key text-red-400 mr-2"></i>Sensitive Artifacts &amp; Secrets
+                                (<span x-text="ai.artifacts.length"></span>)
+                            </h4>
+                            <p class="text-xs text-gray-400 mt-1">
+                                Raw secret values are shown only to the scan owner/admin in this panel.
+                                They are never sent to the AI provider and are not included in stored reports or exports.
+                            </p>
+                        </div>
+
+                        <div class="space-y-3">
+                            <template x-for="(record, index) in ai.artifacts" :key="'artifact-' + (record.id || index)">
+                                <details class="bg-dark-bg rounded-lg border border-dark-border p-4" open>
+                                    <summary class="cursor-pointer flex flex-wrap items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded text-xs font-bold uppercase border"
+                                              :class="aiRiskClass(artifactData(record).severity)"
+                                              x-text="artifactData(record).severity || 'info'"></span>
+                                        <span class="font-mono text-sm text-gray-200 break-all"
+                                              x-text="artifactData(record).artifact || record.artifact_path || 'artifact'"></span>
+                                        <span class="text-xs text-gray-500"
+                                              x-text="'(' + (artifactData(record).kind || 'file') + ')'"></span>
+                                        <span class="px-2 py-0.5 rounded text-xs bg-white/5 border border-dark-border text-gray-400"
+                                              x-text="artifactData(record).status || record.status || ''"></span>
+                                        <span x-show="artifactSecrets(record).length" class="ml-auto text-xs text-red-300">
+                                            <i class="fas fa-key mr-1"></i><span x-text="artifactSecrets(record).length + ' secret(s)'"></span>
+                                        </span>
+                                    </summary>
+
+                                    <div class="mt-4 space-y-4 text-sm">
+                                        <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-400">
+                                            <span>Domain: <span class="font-mono text-gray-200" x-text="artifactData(record).domain || record.domain || '-'"></span></span>
+                                            <span>URL: <span class="font-mono text-gray-200 break-all" x-text="artifactData(record).url || record.artifact_url || '-'"></span></span>
+                                            <span>Description: <span class="text-gray-200" x-text="artifactData(record).description || '-'"></span></span>
+                                            <span>Exposed: <span class="text-gray-200" x-text="artifactData(record).exposed ? 'yes' : 'no'"></span></span>
+                                        </div>
+
+                                        <div x-show="artifactData(record).summary?.commit_count || artifactData(record).summary?.branches?.length || artifactData(record).summary?.files_scanned">
+                                            <p class="text-xs uppercase text-gray-500 mb-1">Summary</p>
+                                            <ul class="list-disc list-inside text-xs text-gray-300 space-y-1">
+                                                <li x-show="artifactData(record).summary?.commit_count"
+                                                    x-text="'Commits: ' + artifactData(record).summary.commit_count"></li>
+                                                <li x-show="artifactData(record).summary?.branches?.length"
+                                                    x-text="'Branches: ' + (artifactData(record).summary.branches || []).join(', ')"></li>
+                                                <li x-show="artifactData(record).summary?.files_scanned"
+                                                    x-text="'Files scanned: ' + artifactData(record).summary.files_scanned"></li>
+                                                <li x-show="artifactData(record).summary?.remotes?.length"
+                                                    x-text="'Remotes: ' + (artifactData(record).summary.remotes || []).join(', ')"></li>
+                                            </ul>
+                                        </div>
+
+                                        <div x-show="artifactSecrets(record).length">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <p class="text-xs uppercase text-gray-500">
+                                                    Detected secrets (<span x-text="artifactSecrets(record).length"></span>)
+                                                </p>
+                                                <button type="button" @click="toggleSecrets(record, index)"
+                                                        class="px-2 py-1 rounded text-xs bg-white/10 hover:bg-white/20 text-gray-300">
+                                                    <i class="fas" :class="secretsHidden(record, index) ? 'fa-eye' : 'fa-eye-slash'"></i>
+                                                    <span x-text="secretsHidden(record, index) ? 'Show raw values' : 'Hide raw values'"></span>
+                                                </button>
+                                            </div>
+                                            <div class="space-y-2">
+                                                <template x-for="(secret, sIndex) in artifactSecrets(record)" :key="'secret-' + index + '-' + sIndex">
+                                                    <div class="p-3 rounded-lg border border-dark-border bg-dark-card/50">
+                                                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                                                            <span class="px-2 py-0.5 rounded text-xs font-bold uppercase border"
+                                                                  :class="aiRiskClass(secret.severity)"
+                                                                  x-text="secret.severity || 'info'"></span>
+                                                            <span class="font-mono text-xs text-red-300" x-text="secret.type"></span>
+                                                            <span x-show="secret.source === 'history'"
+                                                                  class="px-2 py-0.5 rounded text-xs bg-amber-900/30 border border-amber-800/40 text-amber-200">git history</span>
+                                                            <span class="text-xs text-gray-500" x-text="secretLocation(secret)"></span>
+                                                        </div>
+                                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                                                            <div>
+                                                                <p class="text-[11px] uppercase text-gray-500 mb-0.5">Value</p>
+                                                                <div class="flex items-start gap-2">
+                                                                    <code class="flex-1 text-xs break-all rounded px-2 py-1.5 border"
+                                                                          :class="secretsHidden(record, index) || !secret.value ? 'text-gray-400 bg-dark-bg border-dark-border' : 'text-red-200 bg-red-950/30 border-red-900/50'"
+                                                                          x-text="secretsHidden(record, index) ? (secret.masked || '***') : (secret.value || (secret.masked || '***'))"></code>
+                                                                    <button type="button" x-show="secret.value && !secretsHidden(record, index)"
+                                                                            @click="copySecret(secret.value)"
+                                                                            class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-xs text-gray-300"
+                                                                            title="Copy raw value">
+                                                                        <i class="fas fa-copy"></i>
+                                                                    </button>
+                                                                </div>
+                                                                <p x-show="!secret.value" class="text-[11px] text-amber-300 mt-1">
+                                                                    Raw value was not captured in this older analysis — re-run the analysis to store it.
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <p class="text-[11px] uppercase text-gray-500 mb-0.5">Masked / fingerprint</p>
+                                                                <code class="block text-xs text-gray-400 break-all rounded px-2 py-1.5 bg-dark-bg border border-dark-border"
+                                                                      x-text="(secret.masked || '***') + (secret.fingerprint ? ' · ' + secret.fingerprint : '')"></code>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div x-show="!artifactSecrets(record).length" class="text-xs text-gray-400">
+                                            No secrets matched deterministic secret patterns in this artifact.
+                                        </div>
+
+                                        <div x-show="artifactStatic(record).length">
+                                            <p class="text-xs uppercase text-gray-500 mb-1">
+                                                Static findings (<span x-text="artifactStatic(record).length"></span>)
+                                            </p>
+                                            <div class="space-y-1 max-h-64 overflow-y-auto">
+                                                <template x-for="(finding, fIndex) in artifactStatic(record)" :key="'static-' + index + '-' + fIndex">
+                                                    <div class="text-xs p-2 rounded bg-dark-card/50 border border-dark-border">
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <span class="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase border"
+                                                                  :class="aiRiskClass(finding.severity)"
+                                                                  x-text="finding.severity || 'low'"></span>
+                                                            <span class="text-gray-300" x-text="finding.description || finding.rule"></span>
+                                                            <span class="text-gray-500 font-mono" x-text="secretLocation(finding)"></span>
+                                                        </div>
+                                                        <code x-show="finding.snippet" class="block mt-1 text-[11px] text-gray-400 break-all"
+                                                              x-text="finding.snippet"></code>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <div x-show="artifactData(record).notes?.length">
+                                            <p class="text-xs uppercase text-gray-500 mb-1">Notes</p>
+                                            <ul class="list-disc list-inside text-xs text-gray-300 space-y-1">
+                                                <template x-for="(note, nIndex) in artifactData(record).notes" :key="'note-' + index + '-' + nIndex">
+                                                    <li x-text="note"></li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </details>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Targets -->
                 <div class="bg-dark-card rounded-xl border border-dark-border">
                     <div class="p-6 border-b border-dark-border">
@@ -429,9 +779,16 @@ function scanDetailApp(scanId) {
         lastStatus: null,
         lastProgress: null,
         editor: { open: false, template: '', content: '', saving: false },
+        ai: {
+            enabled: false, configured: false, loading: false, report: null,
+            error: '', artifacts: [], hiddenSecrets: {}
+        },
 
         async init() {
             await this.loadScan();
+            await this.loadAiStatus();
+            await this.loadAiReport();
+            await this.loadAiArtifacts();
             // Auto-refresh only when status/progress changes
             this.startRefreshLoop();
         },
@@ -548,7 +905,207 @@ function scanDetailApp(scanId) {
                 alert('Error: ' + err.message);
             }
         },
-        
+
+        authHeaders() {
+            return { 'Authorization': `Bearer ${localStorage.getItem('token')}` };
+        },
+
+        async loadAiStatus() {
+            try {
+                const response = await fetch(`/api/ai/status?scan_id=${this.scanId}`, {
+                    headers: this.authHeaders()
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const settings = data.settings || {};
+                this.ai.enabled = !!settings.enabled;
+                this.ai.configured = !!settings.configured;
+                if (data.job && data.job.status === 'running') {
+                    this.ai.loading = true;
+                    this.pollAiAnalysis(0);
+                }
+            } catch (err) {
+                console.warn('Could not load AI status', err);
+            }
+        },
+
+        async loadAiReport() {
+            try {
+                const response = await fetch(`/api/ai/scans/${this.scanId}/report`, {
+                    headers: this.authHeaders()
+                });
+                if (response.ok) {
+                    this.ai.report = await response.json();
+                    this.ai.error = '';
+                } else if (response.status === 404) {
+                    this.ai.report = null;
+                }
+            } catch (err) {
+                console.warn('Could not load AI report', err);
+            }
+        },
+
+        async loadAiArtifacts() {
+            try {
+                const response = await fetch(`/api/ai/scans/${this.scanId}/artifacts`, {
+                    headers: this.authHeaders()
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    this.ai.artifacts = data.artifacts || [];
+                }
+            } catch (err) {
+                console.warn('Could not load sensitive artifacts', err);
+            }
+        },
+
+        artifactData(record) {
+            return (record && record.analysis) || record || {};
+        },
+
+        artifactSecrets(record) {
+            const data = this.artifactData(record);
+            const tree = (data.secrets || []).map((secret) => ({ ...secret, source: 'tree' }));
+            const history = ((data.summary || {}).history_secrets || [])
+                .map((secret) => ({ ...secret, source: 'history' }));
+            return [...tree, ...history];
+        },
+
+        artifactStatic(record) {
+            return this.artifactData(record).static_findings || [];
+        },
+
+        artifactKey(record, index) {
+            return String(record?.id ?? record?.artifact_path ?? index);
+        },
+
+        secretsHidden(record, index) {
+            return !!this.ai.hiddenSecrets[this.artifactKey(record, index)];
+        },
+
+        toggleSecrets(record, index) {
+            const key = this.artifactKey(record, index);
+            this.ai.hiddenSecrets = {
+                ...this.ai.hiddenSecrets,
+                [key]: !this.ai.hiddenSecrets[key]
+            };
+        },
+
+        secretLocation(secret) {
+            const parts = [];
+            if (secret.path) parts.push(secret.path);
+            if (secret.line) parts.push('line ' + secret.line);
+            if (secret.commit) parts.push('commit ' + String(secret.commit).slice(0, 10));
+            return parts.join(' @ ') || 'unknown';
+        },
+
+        async copySecret(value) {
+            if (!value) return;
+            try {
+                await navigator.clipboard.writeText(value);
+            } catch (err) {
+                const textarea = document.createElement('textarea');
+                textarea.value = value;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                textarea.remove();
+            }
+            if (typeof showSuccess === 'function') showSuccess('Secret copied to clipboard');
+        },
+
+        async runAiAnalysis() {
+            this.ai.error = '';
+            this.ai.loading = true;
+            try {
+                const response = await fetch(`/api/ai/scans/${this.scanId}/analyze`, {
+                    method: 'POST',
+                    headers: this.authHeaders()
+                });
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.detail || 'Could not start AI analysis');
+                }
+                this.pollAiAnalysis(0);
+            } catch (err) {
+                this.ai.error = err.message;
+                this.ai.loading = false;
+            }
+        },
+
+        async pollAiAnalysis(attempt) {
+            if (attempt > 200) {
+                this.ai.error = 'AI analysis is taking too long; check the server log.';
+                this.ai.loading = false;
+                return;
+            }
+            try {
+                const response = await fetch(`/api/ai/scans/${this.scanId}/job`, {
+                    headers: this.authHeaders()
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    const job = data.job;
+                    if (job && job.status === 'completed') {
+                        this.ai.loading = false;
+                        await this.loadAiReport();
+                        await this.loadAiArtifacts();
+                        return;
+                    }
+                    if (job && job.status === 'failed') {
+                        this.ai.error = job.error || 'AI analysis failed';
+                        this.ai.loading = false;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('AI job poll failed', err);
+            }
+            setTimeout(() => this.pollAiAnalysis(attempt + 1), 3000);
+        },
+
+        async downloadAiReport() {
+            try {
+                const response = await fetch(`/api/ai/scans/${this.scanId}/report/markdown`, {
+                    headers: this.authHeaders()
+                });
+                if (!response.ok) throw new Error('Report is not available');
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `fullmute-scan-${this.scanId}-report.md`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                alert(err.message);
+            }
+        },
+
+        aiRiskClass(level) {
+            const value = String(level || 'info').toLowerCase();
+            return {
+                critical: 'bg-red-600/30 text-red-300 border-red-700/50',
+                high: 'bg-orange-600/30 text-orange-300 border-orange-700/50',
+                medium: 'bg-yellow-600/30 text-yellow-300 border-yellow-700/50',
+                low: 'bg-blue-600/30 text-blue-300 border-blue-700/50',
+                info: 'bg-gray-600/30 text-gray-300 border-gray-700/50'
+            }[value] || 'bg-gray-600/30 text-gray-300 border-gray-700/50';
+        },
+
+        aiSeverityText(level) {
+            const value = String(level || 'info').toLowerCase();
+            return {
+                critical: 'text-red-400',
+                high: 'text-orange-400',
+                medium: 'text-yellow-400',
+                low: 'text-blue-400',
+                info: 'text-gray-400'
+            }[value] || 'text-gray-400';
+        },
+
         formatDate(dateStr) {
             if (!dateStr) return '-';
             return new Date(dateStr).toLocaleString('en-US', {
