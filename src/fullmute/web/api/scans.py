@@ -11,7 +11,8 @@ from fullmute.web.auth import get_current_user, require_role
 from fullmute.web.database import (
     create_scan_config, get_scan_configs, create_scan,
     get_scans, get_scan, get_scan_targets, get_targets,
-    update_scan_status, get_db_connection, get_scan_results, get_scanner_db_path
+    update_scan_status, get_db_connection, get_scan_results, get_scanner_db_path,
+    delete_ai_data_for_scan
 )
 from fullmute.web.scheduler import scheduler
 from fullmute.web.scanner import run_scan_sync, get_scan_progress
@@ -556,6 +557,12 @@ async def delete_scan(
         )
 
     
+    # AI rows reference the scan with a foreign key, so remove them first.
+    try:
+        delete_ai_data_for_scan(scan_id)
+    except Exception as exc:
+        logger.warning("Could not remove AI data for scan %s: %s", scan_id, exc)
+
     with get_db_connection() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM scan_targets WHERE scan_id = ?", (scan_id,))
