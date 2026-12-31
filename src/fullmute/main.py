@@ -19,7 +19,12 @@ def entrypoint():
         sys.argv.append('--help')
 
     try:
-        if len(sys.argv) > 1 and sys.argv[1] not in ['--help', '-h', 'help']:
+        machine_output = '--json' in sys.argv[1:]
+        if (
+            len(sys.argv) > 1
+            and sys.argv[1] not in ['--help', '-h', 'help']
+            and not machine_output
+        ):
             print_ascii_art()
         cli()
     except KeyboardInterrupt:
