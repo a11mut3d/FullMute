@@ -352,6 +352,8 @@ class PDFReportGenerator:
             technology_lines = []
             if isinstance(technologies, dict):
                 for category, items in technologies.items():
+                    if str(category).startswith('_'):
+                        continue
                     for item in items if isinstance(items, list) else []:
                         if isinstance(item, dict):
                             name = item.get('name') or item.get('technology') or 'Unknown'
@@ -486,7 +488,7 @@ class PDFReportGenerator:
                     exploit_links.append((exploit.get('cve_id') or 'N/A', exploit))
 
             if exploit_links:
-                elements.append(Paragraph("EXPLOIT DATABASE REFERENCES", self.styles['Normal']))
+                elements.append(Paragraph("EXPLOIT REFERENCES", self.styles['Normal']))
                 seen_exploits = set()
                 for cve_id, exploit in exploit_links:
                     exploit_id = exploit.get('exploit_id') or exploit.get('EDB-ID')

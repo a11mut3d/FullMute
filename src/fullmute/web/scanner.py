@@ -248,12 +248,14 @@ async def run_scan(scan_id: int, user_id: int, target_ids: List[int], test_defau
                     cves = result.get('cves', {}) or {}
                     files = result.get('sensitive_files', []) or []
                     cameras = result.get('cameras', []) or []
-                    default_creds = result.get('default_credentials', []) or []
+                    default_creds = list(result.get('default_credentials', []) or [])
 
                     
                     tech_list = []
                     if isinstance(techs, dict):
                         for tech_type, tech_items in techs.items():
+                            if str(tech_type).startswith('_'):
+                                continue
                             if isinstance(tech_items, list):
                                 for tech in tech_items:
                                     tech_list.append({'name': tech, 'category': tech_type, 'version': ''})
@@ -331,6 +333,9 @@ async def run_scan(scan_id: int, user_id: int, target_ids: List[int], test_defau
                                 logger.debug(f"Port {r.port}: state={r.state}, service={r.service}")
 
                                 if r.state == 'open':
+                                    port_creds = list(
+                                        getattr(r, 'default_credentials', []) or []
+                                    )
                                     port_scan_results.append({
                                         'port': r.port,
                                         'service': r.service if r.service else 'unknown',
@@ -340,8 +345,53 @@ async def run_scan(scan_id: int, user_id: int, target_ids: List[int], test_defau
                                         'product': r.product if r.product and r.product != 'undefined' else '',
                                         'protocol': r.protocol if r.protocol else 'tcp',
                                         'cves': r.cves if port_scan_with_cves and r.cves else [],
-                                        'exploits': r.exploits if port_scan_with_exploits and r.exploits else []
+                                        'exploits': r.exploits if port_scan_with_exploits and r.exploits else [],
+                                        'default_credentials': port_creds,
                                     })
+                                    if port_creds:
+                                        existing_keys = {
+                                            (
+                                                cred.get('login_url') or cred.get('url'),
+                                                cred.get('username'),
+                                                cred.get('password'),
+                                            )
+                                            for cred in default_creds
+                                            if isinstance(cred, dict)
+                                        }
+                                        new_port_creds = []
+                                        for cred in port_creds:
+                                            if not isinstance(cred, dict):
+                                                continue
+                                            key = (
+                                                cred.get('login_url') or cred.get('url'),
+                                                cred.get('username'),
+                                                cred.get('password'),
+                                            )
+                                            if key not in existing_keys:
+                                                default_creds.append(cred)
+                                                new_port_creds.append(cred)
+                                                existing_keys.add(key)
+                                        domain_id = scanner.db.get_domain_id(domain)
+                                        if domain_id:
+                                            for cred in new_port_creds:
+                                                try:
+                                                    scanner.db.add_default_credential({
+                                                        **cred,
+                                                        'domain_id': domain_id,
+                                                        'login_url': (
+                                                            cred.get('login_url')
+                                                            or cred.get('url', '')
+                                                        ),
+                                                        'detection_reason': (
+                                                            cred.get('detection_reason')
+                                                            or cred.get('reason', '')
+                                                        ),
+                                                    })
+                                                except Exception as cred_err:
+                                                    logger.error(
+                                                        f"Failed to save port credential "
+                                                        f"for {domain}: {cred_err}"
+                                                    )
 
                             logger.info(f"Port scan found {len(port_scan_results)} open ports on {domain}")
 
@@ -470,6 +520,13 @@ async def run_scan(scan_id: int, user_id: int, target_ids: List[int], test_defau
         queue_manager = get_scan_queue_manager()
         queue_manager.complete_scan(scan_id, user_id, final_status)
         cleanup_completed_scan(scan_id)
+
+        if final_status == ScanStatus.COMPLETED:
+            try:
+                from fullmute.web.ai_service import maybe_run_auto_analysis
+                await maybe_run_auto_analysis(scan_id, user_id)
+            except Exception as ai_exc:
+                logger.warning(f"Scan {scan_id}: automatic AI analysis skipped: {ai_exc}")
 
         logger.info(f"Scan {scan_id} completed successfully in {time.time() - start_time:.1f}s")
 

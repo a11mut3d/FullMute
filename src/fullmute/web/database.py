@@ -349,11 +349,82 @@ def init_web_db():
                 nuclei_binary TEXT DEFAULT 'nuclei',
                 nuclei_templates_path TEXT DEFAULT '',
                 nuclei_timeout INTEGER DEFAULT 120,
+                ai_enabled BOOLEAN DEFAULT 0,
+                ai_base_url TEXT DEFAULT '',
+                ai_model TEXT DEFAULT '',
+                ai_api_key TEXT DEFAULT '',
+                ai_artifact_analysis BOOLEAN DEFAULT 1,
+                ai_exploit_triage BOOLEAN DEFAULT 1,
+                ai_auto_analyze BOOLEAN DEFAULT 0,
+                ai_allow_additional_requests BOOLEAN DEFAULT 0,
+                ai_cloudflare_assist BOOLEAN DEFAULT 0,
+                ai_semgrep_enabled BOOLEAN DEFAULT 0,
+                ai_max_requests INTEGER DEFAULT 5,
+                ai_timeout INTEGER DEFAULT 60,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users (id)
             );
 
             CREATE INDEX IF NOT EXISTS idx_user_settings_user ON user_settings(user_id);
+
+            -- Optional AI reports and artifact analyses. Reports store redacted
+            -- evidence only; raw secret values are never persisted.
+            CREATE TABLE IF NOT EXISTS ai_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER,
+                target_id INTEGER,
+                domain TEXT,
+                status TEXT DEFAULT 'completed',
+                risk_level TEXT,
+                model TEXT,
+                ai_used BOOLEAN DEFAULT 0,
+                report_json TEXT,
+                markdown TEXT,
+                created_by INTEGER,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (scan_id) REFERENCES scans (id),
+                FOREIGN KEY (created_by) REFERENCES users (id)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ai_reports_scan ON ai_reports(scan_id);
+            CREATE INDEX IF NOT EXISTS idx_ai_reports_created ON ai_reports(created_at);
+
+            CREATE TABLE IF NOT EXISTS ai_artifact_analyses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER,
+                domain TEXT,
+                artifact_path TEXT,
+                artifact_url TEXT,
+                kind TEXT,
+                severity TEXT,
+                status TEXT,
+                analysis_json TEXT,
+                created_by INTEGER,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (scan_id) REFERENCES scans (id),
+                FOREIGN KEY (created_by) REFERENCES users (id)
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_artifacts_unique
+                ON ai_artifact_analyses(scan_id, artifact_path);
+            CREATE INDEX IF NOT EXISTS idx_ai_artifacts_scan ON ai_artifact_analyses(scan_id);
+
+            CREATE TABLE IF NOT EXISTS ai_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                scan_id INTEGER,
+                action TEXT,
+                model TEXT,
+                status TEXT,
+                prompt_chars INTEGER DEFAULT 0,
+                response_chars INTEGER DEFAULT 0,
+                error TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ai_audit_user ON ai_audit_log(user_id);
+            CREATE INDEX IF NOT EXISTS idx_ai_audit_created ON ai_audit_log(created_at);
         """)
         cursor.execute("PRAGMA table_info(user_settings)")
         columns = [col[1] for col in cursor.fetchall()]
@@ -362,6 +433,18 @@ def init_web_db():
             ("nuclei_binary", "TEXT DEFAULT 'nuclei'"),
             ("nuclei_templates_path", "TEXT DEFAULT ''"),
             ("nuclei_timeout", "INTEGER DEFAULT 120"),
+            ("ai_enabled", "BOOLEAN DEFAULT 0"),
+            ("ai_base_url", "TEXT DEFAULT ''"),
+            ("ai_model", "TEXT DEFAULT ''"),
+            ("ai_api_key", "TEXT DEFAULT ''"),
+            ("ai_artifact_analysis", "BOOLEAN DEFAULT 1"),
+            ("ai_exploit_triage", "BOOLEAN DEFAULT 1"),
+            ("ai_auto_analyze", "BOOLEAN DEFAULT 0"),
+            ("ai_allow_additional_requests", "BOOLEAN DEFAULT 0"),
+            ("ai_cloudflare_assist", "BOOLEAN DEFAULT 0"),
+            ("ai_semgrep_enabled", "BOOLEAN DEFAULT 0"),
+            ("ai_max_requests", "INTEGER DEFAULT 5"),
+            ("ai_timeout", "INTEGER DEFAULT 60"),
         ):
             if name not in columns:
                 cursor.execute(f"ALTER TABLE user_settings ADD COLUMN {name} {definition}")
@@ -1154,7 +1237,12 @@ def get_user_settings(user_id: int) -> Optional[Dict[str, Any]]:
             SELECT user_id, nvd_api_key, proxy_enabled, proxy_list, max_concurrent_scans,
                    port_scan_enabled, port_scan_with_cves, port_scan_with_exploits,
                    test_default_credentials, search_exploits, nuclei_enabled,
-                   nuclei_binary, nuclei_templates_path, nuclei_timeout, updated_at
+                   nuclei_binary, nuclei_templates_path, nuclei_timeout,
+                   ai_enabled, ai_base_url, ai_model, ai_api_key,
+                   ai_artifact_analysis, ai_exploit_triage, ai_auto_analyze,
+                   ai_allow_additional_requests, ai_cloudflare_assist,
+                   ai_semgrep_enabled, ai_max_requests, ai_timeout,
+                   updated_at
             FROM user_settings WHERE user_id = ?
         """, (user_id,))
         row = cursor.fetchone()
@@ -1169,7 +1257,14 @@ def create_user_settings(user_id: int, nvd_api_key: str = None, proxy_enabled: b
                          port_scan_with_exploits: bool = False, test_default_credentials: bool = True,
                          search_exploits: bool = False, nuclei_enabled: bool = False,
                          nuclei_binary: str = "nuclei", nuclei_templates_path: str = "",
-                         nuclei_timeout: int = 120) -> bool:
+                         nuclei_timeout: int = 120, ai_enabled: bool = False,
+                         ai_base_url: str = "", ai_model: str = "", ai_api_key: str = "",
+                         ai_artifact_analysis: bool = True, ai_exploit_triage: bool = True,
+                         ai_auto_analyze: bool = False,
+                         ai_allow_additional_requests: bool = False,
+                         ai_cloudflare_assist: bool = False,
+                         ai_semgrep_enabled: bool = False,
+                         ai_max_requests: int = 5, ai_timeout: int = 60) -> bool:
     with get_db_connection() as conn:
         cursor = conn.cursor()
         try:
@@ -1177,12 +1272,19 @@ def create_user_settings(user_id: int, nvd_api_key: str = None, proxy_enabled: b
                 INSERT INTO user_settings (user_id, nvd_api_key, proxy_enabled, proxy_list, max_concurrent_scans,
                                           port_scan_enabled, port_scan_with_cves, port_scan_with_exploits,
                                           test_default_credentials, search_exploits,
-                                          nuclei_enabled, nuclei_binary, nuclei_templates_path, nuclei_timeout)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                          nuclei_enabled, nuclei_binary, nuclei_templates_path, nuclei_timeout,
+                                          ai_enabled, ai_base_url, ai_model, ai_api_key,
+                                          ai_artifact_analysis, ai_exploit_triage, ai_auto_analyze,
+                                          ai_allow_additional_requests, ai_cloudflare_assist,
+                                          ai_semgrep_enabled, ai_max_requests, ai_timeout)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (user_id, nvd_api_key, proxy_enabled, proxy_list, max_concurrent_scans,
                   port_scan_enabled, port_scan_with_cves, port_scan_with_exploits,
                   test_default_credentials, search_exploits, nuclei_enabled, nuclei_binary,
-                  nuclei_templates_path, nuclei_timeout))
+                  nuclei_templates_path, nuclei_timeout, ai_enabled, ai_base_url, ai_model,
+                  ai_api_key, ai_artifact_analysis, ai_exploit_triage, ai_auto_analyze,
+                  ai_allow_additional_requests, ai_cloudflare_assist, ai_semgrep_enabled,
+                  ai_max_requests, ai_timeout))
             conn.commit()
             return True
         except sqlite3.IntegrityError:
@@ -1195,7 +1297,14 @@ def update_user_settings(user_id: int, nvd_api_key: str = None, proxy_enabled: b
                          port_scan_with_exploits: bool = None, test_default_credentials: bool = None,
                          search_exploits: bool = None, nuclei_enabled: bool = None,
                          nuclei_binary: str = None, nuclei_templates_path: str = None,
-                         nuclei_timeout: int = None) -> bool:
+                         nuclei_timeout: int = None, ai_enabled: bool = None,
+                         ai_base_url: str = None, ai_model: str = None,
+                         ai_api_key: str = None, ai_artifact_analysis: bool = None,
+                         ai_exploit_triage: bool = None, ai_auto_analyze: bool = None,
+                         ai_allow_additional_requests: bool = None,
+                         ai_cloudflare_assist: bool = None,
+                         ai_semgrep_enabled: bool = None,
+                         ai_max_requests: int = None, ai_timeout: int = None) -> bool:
     with get_db_connection() as conn:
         cursor = conn.cursor()
         
@@ -1220,7 +1329,23 @@ def update_user_settings(user_id: int, nvd_api_key: str = None, proxy_enabled: b
                 nuclei_enabled=nuclei_enabled or False,
                 nuclei_binary=nuclei_binary or "nuclei",
                 nuclei_templates_path=nuclei_templates_path or "",
-                nuclei_timeout=nuclei_timeout or 120
+                nuclei_timeout=nuclei_timeout or 120,
+                ai_enabled=bool(ai_enabled),
+                ai_base_url=ai_base_url or "",
+                ai_model=ai_model or "",
+                ai_api_key=ai_api_key or "",
+                ai_artifact_analysis=(
+                    ai_artifact_analysis if ai_artifact_analysis is not None else True
+                ),
+                ai_exploit_triage=(
+                    ai_exploit_triage if ai_exploit_triage is not None else True
+                ),
+                ai_auto_analyze=bool(ai_auto_analyze),
+                ai_allow_additional_requests=bool(ai_allow_additional_requests),
+                ai_cloudflare_assist=bool(ai_cloudflare_assist),
+                ai_semgrep_enabled=bool(ai_semgrep_enabled),
+                ai_max_requests=ai_max_requests or 5,
+                ai_timeout=ai_timeout or 60,
             )
         
         
@@ -1253,6 +1378,18 @@ def update_user_settings(user_id: int, nvd_api_key: str = None, proxy_enabled: b
             ("nuclei_binary", nuclei_binary),
             ("nuclei_templates_path", nuclei_templates_path),
             ("nuclei_timeout", nuclei_timeout),
+            ("ai_enabled", ai_enabled),
+            ("ai_base_url", ai_base_url),
+            ("ai_model", ai_model),
+            ("ai_api_key", ai_api_key),
+            ("ai_artifact_analysis", ai_artifact_analysis),
+            ("ai_exploit_triage", ai_exploit_triage),
+            ("ai_auto_analyze", ai_auto_analyze),
+            ("ai_allow_additional_requests", ai_allow_additional_requests),
+            ("ai_cloudflare_assist", ai_cloudflare_assist),
+            ("ai_semgrep_enabled", ai_semgrep_enabled),
+            ("ai_max_requests", ai_max_requests),
+            ("ai_timeout", ai_timeout),
         ):
             if value is not None:
                 updates.append(f"{field} = ?")
@@ -1286,3 +1423,203 @@ def get_or_create_user_settings(user_id: int) -> Dict[str, Any]:
         settings = get_user_settings(user_id)
 
     return settings
+
+
+def create_ai_report(
+    scan_id: Optional[int],
+    report: Dict[str, Any],
+    user_id: Optional[int] = None,
+    domain: Optional[str] = None,
+    status: str = "completed",
+) -> Optional[int]:
+    """Persist a redacted AI report. Returns the new row id."""
+    summary = report.get("summary") or {}
+    try:
+        payload = json.dumps(report, ensure_ascii=False, default=str)
+    except (TypeError, ValueError) as exc:
+        logger.error("Could not serialize AI report: %s", exc)
+        return None
+
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("""
+                INSERT INTO ai_reports
+                (scan_id, domain, status, risk_level, model, ai_used,
+                 report_json, markdown, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                scan_id,
+                domain,
+                status,
+                summary.get("risk_level"),
+                report.get("model"),
+                1 if report.get("ai_used") else 0,
+                payload,
+                report.get("markdown") or "",
+                user_id,
+            ))
+            conn.commit()
+            return cursor.lastrowid
+        except sqlite3.Error as exc:
+            logger.error("Could not save AI report: %s", exc)
+            return None
+
+
+def get_ai_report(
+    scan_id: int,
+    report_id: Optional[int] = None,
+) -> Optional[Dict[str, Any]]:
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        if report_id is not None:
+            cursor.execute(
+                "SELECT * FROM ai_reports WHERE id = ? AND scan_id = ?",
+                (report_id, scan_id),
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM ai_reports WHERE scan_id = ? ORDER BY id DESC LIMIT 1",
+                (scan_id,),
+            )
+        row = cursor.fetchone()
+        if not row:
+            return None
+        record = dict(row)
+        try:
+            report = json.loads(record.pop("report_json") or "{}")
+        except (TypeError, ValueError):
+            report = {}
+        if not isinstance(report, dict):
+            report = {}
+        report.setdefault("markdown", record.get("markdown") or "")
+        report["report_id"] = record.get("id")
+        report["stored_at"] = record.get("created_at")
+        report["status"] = record.get("status")
+        return report
+
+
+def list_ai_reports(scan_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, scan_id, domain, status, risk_level, model, ai_used, created_at
+            FROM ai_reports
+            WHERE scan_id = ?
+            ORDER BY id DESC
+            LIMIT ?
+        """, (scan_id, max(1, min(100, int(limit)))))
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def save_ai_artifact_analysis(
+    scan_id: Optional[int],
+    artifact: Dict[str, Any],
+    user_id: Optional[int] = None,
+) -> Optional[int]:
+    try:
+        payload = json.dumps(artifact, ensure_ascii=False, default=str)
+    except (TypeError, ValueError) as exc:
+        logger.error("Could not serialize artifact analysis: %s", exc)
+        return None
+
+    artifact_path = str(artifact.get("artifact") or artifact.get("url") or "")[:1000]
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("""
+                INSERT INTO ai_artifact_analyses
+                (scan_id, domain, artifact_path, artifact_url, kind, severity,
+                 status, analysis_json, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(scan_id, artifact_path) DO UPDATE SET
+                    artifact_url = excluded.artifact_url,
+                    kind = excluded.kind,
+                    severity = excluded.severity,
+                    status = excluded.status,
+                    analysis_json = excluded.analysis_json,
+                    created_at = CURRENT_TIMESTAMP
+            """, (
+                scan_id,
+                artifact.get("domain"),
+                artifact_path,
+                str(artifact.get("url") or "")[:2000],
+                str(artifact.get("kind") or "")[:60],
+                str(artifact.get("severity") or "")[:30],
+                str(artifact.get("status") or "")[:60],
+                payload,
+                user_id,
+            ))
+            conn.commit()
+            cursor.execute(
+                "SELECT id FROM ai_artifact_analyses WHERE scan_id = ? AND artifact_path = ?",
+                (scan_id, artifact_path),
+            )
+            row = cursor.fetchone()
+            return row[0] if row else None
+        except sqlite3.Error as exc:
+            logger.error("Could not save artifact analysis: %s", exc)
+            return None
+
+
+def get_ai_artifact_analyses(scan_id: int) -> List[Dict[str, Any]]:
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT * FROM ai_artifact_analyses
+            WHERE scan_id = ?
+            ORDER BY id DESC
+        """, (scan_id,))
+        records = []
+        for row in cursor.fetchall():
+            record = dict(row)
+            try:
+                analysis = json.loads(record.pop("analysis_json") or "{}")
+            except (TypeError, ValueError):
+                analysis = {}
+            record["analysis"] = analysis if isinstance(analysis, dict) else {}
+            records.append(record)
+        return records
+
+
+def log_ai_audit(
+    user_id: Optional[int] = None,
+    scan_id: Optional[int] = None,
+    action: str = "",
+    model: str = "",
+    status: str = "",
+    prompt_chars: int = 0,
+    response_chars: int = 0,
+    error: str = "",
+) -> None:
+    """Store an AI audit record without prompt or response bodies."""
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        try:
+            cursor.execute("""
+                INSERT INTO ai_audit_log
+                (user_id, scan_id, action, model, status, prompt_chars,
+                 response_chars, error)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                user_id,
+                scan_id,
+                str(action)[:100],
+                str(model)[:200],
+                str(status)[:50],
+                int(prompt_chars or 0),
+                int(response_chars or 0),
+                str(error)[:500],
+            ))
+            conn.commit()
+        except sqlite3.Error as exc:
+            logger.debug("Could not write AI audit record: %s", exc)
+
+
+def delete_ai_data_for_scan(scan_id: int) -> None:
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM ai_reports WHERE scan_id = ?", (scan_id,))
+        cursor.execute("DELETE FROM ai_artifact_analyses WHERE scan_id = ?", (scan_id,))
+        cursor.execute("DELETE FROM ai_audit_log WHERE scan_id = ?", (scan_id,))
+        conn.commit()
