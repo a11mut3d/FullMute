@@ -144,8 +144,41 @@ class ScanOrchestrator:
                         exploit_cache_ttl=scanner_config.get(
                             'exploit_cache_ttl', 86400
                         ),
+                        sploitus_enabled=bool(
+                            scanner_config.get('sploitus_enabled', True)
+                        ),
+                        sploitus_timeout=scanner_config.get(
+                            'sploitus_timeout', 20.0
+                        ),
                     )
                 for port_result in port_results:
+                    port_creds = list(
+                        getattr(port_result, 'default_credentials', []) or []
+                    )
+                    if port_creds:
+                        existing_creds = result.setdefault(
+                            'default_credentials', []
+                        )
+                        existing_keys = {
+                            (
+                                cred.get('login_url') or cred.get('url'),
+                                cred.get('username'),
+                                cred.get('password'),
+                            )
+                            for cred in existing_creds
+                            if isinstance(cred, dict)
+                        }
+                        for cred in port_creds:
+                            if not isinstance(cred, dict):
+                                continue
+                            key = (
+                                cred.get('login_url') or cred.get('url'),
+                                cred.get('username'),
+                                cred.get('password'),
+                            )
+                            if key not in existing_keys:
+                                existing_creds.append(cred)
+                                existing_keys.add(key)
                     result['open_ports'].append({
                         'port': port_result.port,
                         'protocol': port_result.protocol,
@@ -157,6 +190,7 @@ class ScanOrchestrator:
                         'ssl': port_result.ssl,
                         'cves': port_result.cves or [],
                         'exploits': port_result.exploits or [],
+                        'default_credentials': port_creds,
                     })
 
             result['port_scan_count'] = len(result['open_ports'])
@@ -230,6 +264,17 @@ class ScanOrchestrator:
         if not port_scan_id:
             return
         for port in ports:
+            for cred in port.get('default_credentials', []) or []:
+                if not isinstance(cred, dict):
+                    continue
+                db.add_default_credential({
+                    **cred,
+                    'domain_id': domain_id,
+                    'login_url': cred.get('login_url') or cred.get('url', ''),
+                    'detection_reason': (
+                        cred.get('detection_reason') or cred.get('reason', '')
+                    ),
+                })
             open_port_id = db.add_open_port({
                 **port,
                 'port_scan_id': port_scan_id,

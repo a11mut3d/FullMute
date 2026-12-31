@@ -169,14 +169,20 @@ class FullMuteScanner:
                 )
 
                 if any(
-                    tech.split(' (', 1)[0].strip().casefold() in {'joomla', 'joomla!'}
-                    for tech_list in technologies.values()
+                    isinstance(tech, str)
+                    and tech.split(' (', 1)[0].strip().casefold() in {'joomla', 'joomla!'}
+                    for key, tech_list in technologies.items()
+                    if not str(key).startswith('_') and isinstance(tech_list, list)
                     for tech in tech_list
                 ):
                     joomla_version = await self._fetch_joomla_xml_version(final_url)
                     if joomla_version:
-                        for tech_list in technologies.values():
+                        for key, tech_list in technologies.items():
+                            if str(key).startswith('_') or not isinstance(tech_list, list):
+                                continue
                             for index, tech in enumerate(tech_list):
+                                if not isinstance(tech, str):
+                                    continue
                                 name = tech.split(' (', 1)[0].strip()
                                 if name.casefold() in {'joomla', 'joomla!'}:
                                     tech_list[index] = f"{name} ({joomla_version})"
@@ -191,7 +197,11 @@ class FullMuteScanner:
             results["technologies"] = technologies
             logger.debug(f"Tech detection result for {domain}: {list(technologies.keys())}")
 
-            if any(tech_list for tech_list in technologies.values()):
+            if any(
+                tech_list
+                for key, tech_list in technologies.items()
+                if not str(key).startswith('_') and isinstance(tech_list, list)
+            ):
                 self.stats['with_technologies'] += 1
 
             cameras = technologies.get('camera', [])
@@ -210,7 +220,9 @@ class FullMuteScanner:
 
 
             tech_with_versions = []
-            for tech_list in technologies.values():
+            for key, tech_list in technologies.items():
+                if str(key).startswith('_') or not isinstance(tech_list, list):
+                    continue
                 for tech in tech_list:
                     if not isinstance(tech, str) or ' (' not in tech or not tech.endswith(')'):
                         if isinstance(tech, str):
@@ -279,6 +291,8 @@ class FullMuteScanner:
                                 cve_ids,
                                 self.config.get('enrichment_cache_path', self.db_path),
                                 self.config.get('exploit_cache_ttl', 86400),
+                                self.config.get('sploitus_enabled', True),
+                                self.config.get('sploitus_timeout', 20.0),
                             )
                             for items in cve_results.values():
                                 for cve in items:
@@ -332,7 +346,11 @@ class FullMuteScanner:
                 try:
                     detected_tech = []
                     for tech_type, tech_list in technologies.items():
+                        if str(tech_type).startswith('_') or not isinstance(tech_list, list):
+                            continue
                         for tech in tech_list:
+                            if not isinstance(tech, str):
+                                continue
                             if ' (' in tech:
                                 detected_tech.append(tech.split(' (')[0])
                             else:
@@ -500,6 +518,48 @@ class FullMuteScanner:
                 process.terminate()
             await asyncio.to_thread(process.join, 1)
 
+    @staticmethod
+    def _split_tech_identifier(identifier: Any) -> tuple:
+        text = str(identifier or '').strip()
+        if ' (' in text and text.endswith(')'):
+            name, version = text.rsplit(' (', 1)
+            return name.strip(), version[:-1].strip()
+        return text, ''
+
+    @staticmethod
+    def _classify_plugin_type(
+        plugin_identifier: str,
+        name: str,
+        source_map: Optional[Dict[str, str]] = None,
+    ) -> str:
+        if source_map:
+            source = source_map.get(plugin_identifier)
+            if source in {
+                'wordpress', 'joomla', 'drupal', 'bitrix',
+                'wordpress_theme', 'joomla_template', 'drupal_theme',
+            }:
+                return source
+
+        lower = (name or '').casefold()
+        if (
+            lower.startswith((
+                'com_', 'mod_', 'plg_', 'tpl_', 'lib_', 'system/',
+                'editors/', 'content/', 'authentication/', 'user/', 'search/',
+            ))
+            or '/plugins/' in lower
+            or '/components/com_' in lower
+        ):
+            return 'joomla'
+        if lower.startswith(('wp-', 'woocommerce-', 'wc-')) or 'wordpress' in lower:
+            return 'wordpress'
+        if 'drupal' in lower:
+            return 'drupal'
+        if lower.startswith('bitrix') or 'bitrix:' in lower:
+            return 'bitrix'
+        if 'joomla' in lower or 'com_' in lower:
+            return 'joomla'
+        return 'unknown'
+
     def _save_to_db(
         self,
         domain: str,
@@ -521,18 +581,13 @@ class FullMuteScanner:
             if not domain_id:
                 raise RuntimeError(f"Domain record was not persisted for {domain}")
 
+            technologies = results.get('technologies', {}) or {}
             technology_ids = {}
-            for tech_type, tech_list in results.get('technologies', {}).items():
-                for tech in tech_list:
-
-                    name = tech
-                    version = ""
-
-                    if ' (' in tech and tech.endswith(')'):
-                        parts = tech.rsplit(' (', 1)
-                        if len(parts) == 2:
-                            name = parts[0]
-                            version = parts[1][:-1]
+            for tech_type, tech_list in technologies.items():
+                if str(tech_type).startswith('_'):
+                    continue
+                for tech in tech_list or []:
+                    name, version = self._split_tech_identifier(tech)
 
                     tech_data = {
                         'domain_id': domain_id,
@@ -546,41 +601,31 @@ class FullMuteScanner:
                         technology_ids[f"{name}_{version}"] = tech_id
 
 
-            plugins = results.get('technologies', {}).get('plugins', [])
-            themes = results.get('technologies', {}).get('themes', [])
+            plugins = technologies.get('plugins', []) or []
+            themes = technologies.get('themes', []) or []
+            plugin_sources = technologies.get('_plugin_sources', {}) or {}
+            theme_sources = technologies.get('_theme_sources', {}) or {}
 
             plugin_ids = {}
 
 
             for plugin in plugins:
-                if ' (' in plugin and plugin.endswith(')'):
-                    parts = plugin.rsplit(' (', 1)
-                    if len(parts) == 2:
-                        name = parts[0]
-                        version = parts[1][:-1]
-
-
-                        cms_type = 'unknown'
-                        if any(word in name.lower() for word in ['wp-', 'wordpress']):
-                            cms_type = 'wordpress'
-                        elif any(word in name.lower() for word in ['joomla', 'com_']):
-                            cms_type = 'joomla'
-                        elif any(word in name.lower() for word in ['drupal']):
-                            cms_type = 'drupal'
-                        else:
-
-                            cms_type = 'wordpress'
-
-                        plugin_data = {
-                            'domain_id': domain_id,
-                            'cms_type': cms_type,
-                            'plugin_name': name,
-                            'version': version,
-                            'status': 'active'
-                        }
-                        plugin_id = self.db.add_plugin(plugin_data)
-                        if plugin_id:
-                            plugin_ids[f"{name}_{version}"] = plugin_id
+                name, version = self._split_tech_identifier(plugin)
+                if not name:
+                    continue
+                cms_type = self._classify_plugin_type(
+                    plugin, name, plugin_sources
+                )
+                plugin_data = {
+                    'domain_id': domain_id,
+                    'cms_type': cms_type,
+                    'plugin_name': name,
+                    'version': version,
+                    'status': 'active'
+                }
+                plugin_id = self.db.add_plugin(plugin_data)
+                if plugin_id:
+                    plugin_ids[f"{name}_{version}"] = plugin_id
 
             for technology_identifier in completed_cve_lookups or ():
                 if ' (' not in technology_identifier or not technology_identifier.endswith(')'):
@@ -596,29 +641,30 @@ class FullMuteScanner:
 
 
             for theme in themes:
-                if ' (' in theme and theme.endswith(')'):
-                    parts = theme.rsplit(' (', 1)
-                    if len(parts) == 2:
-                        name = parts[0]
-                        version = parts[1][:-1]
-
-
-                        cms_type = 'wordpress_theme'
-                        if 'joomla' in name.lower():
-                            cms_type = 'joomla_template'
-                        elif 'drupal' in name.lower():
-                            cms_type = 'drupal_theme'
-
-                        plugin_data = {
-                            'domain_id': domain_id,
-                            'cms_type': cms_type,
-                            'plugin_name': name,
-                            'version': version,
-                            'status': 'active'
-                        }
-                        plugin_id = self.db.add_plugin(plugin_data)
-                        if plugin_id:
-                            plugin_ids[f"{name}_{version}"] = plugin_id
+                name, version = self._split_tech_identifier(theme)
+                if not name:
+                    continue
+                source = (theme_sources or {}).get(theme)
+                if source in {
+                    'wordpress_theme', 'joomla_template', 'drupal_theme'
+                }:
+                    cms_type = source
+                else:
+                    cms_type = 'wordpress_theme'
+                    if 'joomla' in name.casefold():
+                        cms_type = 'joomla_template'
+                    elif 'drupal' in name.casefold():
+                        cms_type = 'drupal_theme'
+                plugin_data = {
+                    'domain_id': domain_id,
+                    'cms_type': cms_type,
+                    'plugin_name': name,
+                    'version': version,
+                    'status': 'active'
+                }
+                plugin_id = self.db.add_plugin(plugin_data)
+                if plugin_id:
+                    plugin_ids[f"{name}_{version}"] = plugin_id
 
 
             cve_results = results.get('cves', {})
@@ -705,11 +751,13 @@ class FullMuteScanner:
             for cred in results.get('default_credentials', []):
                 cred_data = {
                     'domain_id': domain_id,
-                    'login_url': cred.get('url', ''),
+                    'login_url': cred.get('login_url') or cred.get('url', ''),
                     'username': cred.get('username', ''),
                     'password': cred.get('password', ''),
                     'description': cred.get('description', ''),
-                    'detection_reason': cred.get('reason', '')
+                    'detection_reason': (
+                        cred.get('detection_reason') or cred.get('reason', '')
+                    )
                 }
                 self.db.add_default_credential(cred_data)
 
