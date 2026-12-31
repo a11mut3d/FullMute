@@ -53,6 +53,8 @@ scanner:
   proxy_file: proxies.txt
   rotate_user_agents: true
   search_exploits: true
+  sploitus_enabled: true
+  sploitus_timeout: 20
   test_default_credentials: true
   login_path_probe_concurrency: 8
   max_response_bytes: 5242880
@@ -63,3 +65,37 @@ scanner:
   verify_ssl: false
 signatures:
   path: ./config/signatures
+# Optional AI-assisted analysis. Disabled by default; the web UI stores
+# per-user keys, and FULLMUTE_AI_* environment variables override these values.
+ai:
+  enabled: false
+  base_url: ''
+  model: ''
+  timeout: 60
+  max_tokens: 4000
+  max_requests: 5
+  artifact_analysis: true
+  exploit_triage: true
+  auto_analyze: false
+  allow_additional_requests: false
+  cloudflare_assist: false
+  semgrep_enabled: false
+# Sensitive artifact handling. Downloads happen in a temporary workspace with
+# resource limits; repository code is never executed.
+artifacts:
+  git_dumper_binary: git-dumper
+  git_dump_enabled: true
+  git_history: true
+  timeout: 180
+  max_per_scan: 8
+  max_files: 5000
+  max_total_bytes: 52428800
+  max_text_file_bytes: 262144
+  # Keep raw secret values in the web DB so the authenticated scan owner can
+  # view them in the panel. They are stripped from AI prompts, reports and
+  # exports. Set to false to store masked values only.
+  store_secret_values: true
+  semgrep_enabled: false
+  semgrep_binary: semgrep
+  semgrep_timeout: 120
+  max_history_commits: 50
